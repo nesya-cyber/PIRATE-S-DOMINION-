@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pirate's Dominion</title>
+    <!-- Tailwind CSS for polished HUD and overlays -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050b14;
+            font-family: 'Press Start 2P', monospace;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            background: #0d2137;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+    </style>
+</head>
+<body class="relative w-full h-full">
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas" class="w-full h-full cursor-crosshair hidden"></canvas>
+
+    <!-- MAIN MENU SCREEN -->
+    <div id="mainMenu" class="absolute inset-0 bg-[#071628] flex flex-col items-center justify-center text-white z-50 overflow-hidden">
+        <canvas id="menuBgCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-60"></canvas>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#050b14] via-transparent to-[#050b14]/50 pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col items-center max-w-2xl px-4 text-center">
+            <h1 class="text-4xl md:text-6xl font-black text-amber-400 mb-2 tracking-widest drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">🏴‍☠️ PIRATE'S DOMINION</h1>
+            <p class="text-xs text-amber-200/80 mb-8 tracking-wider">CONQUER THE FIVE SEAS & DEFEAT THE LEVIATHAN</p>
+            
+            <div class="flex flex-col gap-3 w-64">
+                <button onclick="window.startNewGame()" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold py-3 px-6 rounded border border-amber-300 text-xs shadow-lg transition transform hover:scale-105 active:scale-95 cursor-pointer">NEW GAME</button>
+                <button onclick="window.continueGame()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 font-bold py-3 px-6 rounded border border-amber-600 text-xs shadow-lg transition transform hover:scale-105 active:scale-95 cursor-pointer">CONTINUE</button>
+                <button onclick="window.openLevelSelect()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 px-6 rounded border border-slate-600 text-xs shadow-lg transition transform hover:scale-105 active:scale-95 cursor-pointer">LEVEL SELECT</button>
+                <button onclick="window.openShop()" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold py-3 px-6 rounded border border-emerald-600 text-xs shadow-lg transition transform hover:scale-105 active:scale-95 cursor-pointer">SHIP SHOP</button>
+                <button onclick="window.openSettings()" class="bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold py-3 px-6 rounded border border-slate-700 text-xs shadow-lg transition transform hover:scale-105 active:scale-95 cursor-pointer">SETTINGS</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEVEL SELECT SCREEN -->
+    <div id="levelSelectScreen" class="absolute inset-0 bg-[#071628] flex flex-col items-center justify-center text-white z-50 hidden p-6 overflow-hidden">
+        <canvas id="levelMapCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-40"></canvas>
+        <div class="absolute inset-0 bg-[#050b14]/80 pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col items-center w-full max-w-5xl">
+            <h2 class="text-2xl font-bold text-amber-400 mb-6 drop-shadow">SELECT CAMPAIGN LEVEL</h2>
+            <div id="levelList" class="grid grid-cols-1 md:grid-cols-5 gap-4 w-full mb-8"></div>
+            <button onclick="window.closeLevelSelect()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-6 rounded border border-slate-600 text-xs cursor-pointer">BACK TO MENU</button>
+        </div>
+    </div>
+
+    <!-- SHIP UPGRADE SHOP SCREEN -->
+    <div id="shopScreen" class="absolute inset-0 bg-[#071628] flex flex-col items-center justify-center text-white z-50 hidden p-4 overflow-hidden">
+        <canvas id="harborBgCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-50"></canvas>
+        <div class="absolute inset-0 bg-[#050b14]/85 pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col items-center w-full max-w-4xl">
+            <div class="flex justify-between items-center w-full mb-4 px-2">
+                <h2 class="text-xl font-bold text-amber-400 drop-shadow">🏴‍☠️ SHIP UPGRADE SHOP</h2>
+                <div id="shopGold" class="bg-amber-500/20 border border-amber-500/50 px-4 py-2 rounded text-amber-300 text-xs font-bold">🪙 0 Gold</div>
+            </div>
+            <div id="upgradeList" class="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-h-[65vh] overflow-y-auto mb-6 pr-2"></div>
+            <button onclick="window.closeShop()" id="shopCloseBtn" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold py-3 px-8 rounded border border-amber-300 text-xs cursor-pointer">BACK TO LEVEL SELECT</button>
+        </div>
+    </div>
+
+    <!-- SETTINGS SCREEN -->
+    <div id="settingsScreen" class="absolute inset-0 bg-[#050b14] flex flex-col items-center justify-center text-white z-50 hidden p-6">
+        <h2 class="text-xl font-bold text-amber-400 mb-6">AUDIO & GAME SETTINGS</h2>
+        <div class="bg-slate-900 border border-slate-700 p-6 rounded w-80 space-y-4 text-xs">
+            <div class="flex justify-between items-center">
+                <span>Master Volume</span>
+                <input type="range" id="masterVol" min="0" max="1" step="0.05" value="0.8" onchange="window.updateAudioSettings()" class="accent-amber-500">
+            </div>
+            <div class="flex justify-between items-center">
+                <span>Music Volume</span>
+                <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.5" onchange="window.updateAudioSettings()" class="accent-amber-500">
+            </div>
+            <div class="flex justify-between items-center">
+                <span>SFX Volume</span>
+                <input type="range" id="soundVol" min="0" max="1" step="0.05" value="0.8" onchange="window.updateAudioSettings()" class="accent-amber-500">
+            </div>
+            <div class="flex justify-between items-center">
+                <span>Mute All Audio</span>
+                <button onclick="window.toggleMuteAll()" id="muteAllBtn" class="bg-slate-800 px-3 py-1 rounded border border-slate-600 cursor-pointer">OFF</button>
+            </div>
+            <div class="flex justify-between items-center">
+                <span>Fullscreen</span>
+                <button onclick="window.toggleFullscreen()" class="bg-slate-800 px-3 py-1 rounded border border-slate-600 cursor-pointer">Toggle</button>
+            </div>
+        </div>
+        <button onclick="window.closeSettings()" class="mt-6 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-6 rounded border border-slate-600 text-xs cursor-pointer">BACK</button>
+    </div>
+
+    <!-- IN-GAME HUD -->
+    <div id="gameHud" class="absolute inset-0 pointer-events-none hidden">
+        <!-- Top Left: Player Status & Level Info -->
+        <div class="absolute top-4 left-4 bg-slate-900/90 border-2 border-amber-600/70 rounded p-3 text-white shadow-2xl backdrop-blur-md w-80 pointer-events-auto">
+            <div class="flex justify-between items-center mb-1">
+                <span id="levelTitleHud" class="font-bold text-amber-400 tracking-wider text-[10px]">LEVEL 1</span>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="window.toggleMuteAll()" id="hudAudioBtn" class="text-[8px] bg-slate-800 hover:bg-slate-700 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/40 cursor-pointer">🔊 ON</button>
+                    <span id="goldDisplay" class="text-[9px] bg-amber-500/20 text-amber-300 font-semibold px-2 py-1 rounded border border-amber-500/40">🪙 0 Gold</span>
+                </div>
+            </div>
+            <div class="w-full bg-slate-800 rounded h-2.5 overflow-hidden border border-slate-700 mt-1">
+                <div id="playerHpBar" class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full" style="width: 100%"></div>
+            </div>
+            <div class="flex justify-between items-center text-[8px] text-slate-300 mt-1">
+                <span>HULL INTEGRITY</span>
+                <span id="playerHpText">100 / 100</span>
+            </div>
+        </div>
+
+        <!-- Top Center: Boss Health Bar -->
+        <div id="bossHudContainer" class="absolute top-4 left-1/2 -translate-x-1/2 w-96 bg-slate-900/90 border-2 border-red-600/70 rounded p-2 text-white shadow-2xl backdrop-blur-md hidden">
+            <div class="flex justify-between items-center mb-1 text-[9px]">
+                <span id="bossNameHud" class="font-bold text-red-400">PIRATE CARRIER</span>
+                <span id="bossHpText">500 / 500</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded h-2.5 overflow-hidden border border-slate-700 mb-1">
+                <div id="bossHpBar" class="bg-gradient-to-r from-red-700 to-amber-500 h-full" style="width: 100%"></div>
+            </div>
+            <div id="torpedoCdContainer" class="flex justify-between items-center text-[8px] text-amber-300 hidden">
+                <span>Torpedo Ready Cooldown:</span>
+                <span id="torpedoCdText">15.0s</span>
+            </div>
+        </div>
+
+        <!-- Top Right: Minimap & Target Info -->
+        <div class="absolute top-4 right-4 flex flex-col items-end gap-3 pointer-events-auto">
+            <div class="bg-slate-900/95 border-2 border-amber-600/70 rounded p-2 text-white shadow-2xl backdrop-blur-md flex flex-col items-center">
+                <div class="flex justify-between items-center w-full mb-1 px-1">
+                    <span class="text-[9px] text-amber-400 font-bold tracking-widest">MAP & RADAR</span>
+                    <button onclick="window.toggleMinimapSize()" id="minimapToggleBtn" class="text-[8px] bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/40 cursor-pointer">EXPAND [M]</button>
+                </div>
+                <canvas id="minimapCanvas" width="180" height="180" class="border border-slate-700 rounded bg-slate-950 cursor-pointer"></canvas>
+            </div>
+        </div>
+
+        <!-- Bottom Center: Reload, Special Weapon, Boost & Controls -->
+        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none">
+            <div class="bg-slate-900/90 border-2 border-amber-600/60 rounded px-4 py-2 text-white shadow-2xl backdrop-blur-md flex items-center gap-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-[9px] text-amber-300 font-semibold">Cannon</span>
+                    <div class="w-24 bg-slate-800 rounded h-2 overflow-hidden border border-slate-700">
+                        <div id="reloadBar" class="bg-amber-500 h-full" style="width: 100%"></div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[9px] text-cyan-300 font-semibold">Laser [E]</span>
+                    <div class="w-20 bg-slate-800 rounded h-2 overflow-hidden border border-slate-700">
+                        <div id="laserBar" class="bg-cyan-400 h-full" style="width: 100%"></div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[9px] text-emerald-300 font-semibold">Boost [SPC]</span>
+                    <div class="w-20 bg-slate-800 rounded h-2 overflow-hidden border border-slate-700">
+                        <div id="boostBar" class="bg-emerald-400 h-full" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700/60 rounded px-3 py-1 text-[8px] text-slate-300 flex gap-3 shadow-lg">
+                <span><b>[W/S]</b> Sail</span>
+                <span><b>[A/D]</b> Steer</span>
+                <span><b>[Mouse]</b> Aim</span>
+                <span><b>[L-Click]</b> Cannon</span>
+                <span><b>[E]</b> Laser</span>
+                <span><b>[SPC]</b> Boost</span>
+                <span><b>[M]</b> Map</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEVEL COMPLETED / VICTORY OVERLAY -->
+    <div id="levelCompleteScreen" class="absolute inset-0 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center text-white hidden z-50 pointer-events-auto">
+        <h1 id="levelCompleteTitle" class="text-3xl font-black text-amber-400 mb-2 tracking-widest">LEVEL COMPLETED!</h1>
+        <p id="levelCompleteSubtitle" class="text-slate-300 text-[10px] mb-6">You have conquered this sea domain!</p>
+        <div class="bg-slate-900 border-2 border-amber-500/50 p-6 rounded text-center mb-8 shadow-2xl w-80 text-[9px] space-y-2">
+            <div class="flex justify-between text-slate-400"><span>Enemies Defeated:</span><span id="resEnemies" class="text-white">0</span></div>
+            <div class="flex justify-between text-slate-400"><span>Plunder Reward:</span><span id="resGold" class="text-amber-400">🪙 0</span></div>
+            <div class="flex justify-between text-slate-400 font-bold border-t border-slate-700 pt-2"><span>Total Gold:</span><span id="resTotalGold" class="text-amber-400">🪙 0</span></div>
+        </div>
+        <div class="flex gap-4">
+            <button onclick="window.openShopFromTransition()" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold px-6 py-3 rounded border border-emerald-600 text-[10px] cursor-pointer">VISIT SHOP</button>
+            <button onclick="window.nextLevel()" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-6 py-3 rounded border border-amber-300 text-[10px] cursor-pointer">NEXT LEVEL</button>
+        </div>
+    </div>
+
+    <!-- GAME OVER OVERLAY -->
+    <div id="gameOverScreen" class="absolute inset-0 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center text-white hidden z-50">
+        <h1 class="text-3xl font-black text-red-500 mb-3 tracking-widest">SHIP DESTROYED</h1>
+        <p class="text-slate-300 text-[10px] mb-6">Your pirate journey met a watery grave...</p>
+        <div class="flex gap-4">
+            <button onclick="window.retryLevel()" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-6 py-3 rounded border border-amber-300 text-[10px] cursor-pointer">RETRY LEVEL</button>
+            <button onclick="window.returnToMainMenu()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-6 py-3 rounded border border-slate-600 text-[10px] cursor-pointer">MAIN MENU</button>
+        </div>
+    </div>
+
+    <!-- CINEMATIC ENDING OVERLAY -->
+    <div id="cinematicOverlay" class="absolute inset-0 pointer-events-none hidden z-40 flex flex-col justify-between p-8">
+        <div class="w-full h-12 bg-black/90 fixed top-0 left-0 border-b border-amber-500/30"></div>
+        <div class="relative z-10 text-center mt-16">
+            <h2 id="cinematicMainText" class="text-xl md:text-3xl font-black text-amber-300 tracking-widest drop-shadow-[0_4px_4px_rgba(0,0,0,0.9)]"></h2>
+            <p id="cinematicSubText" class="text-xs text-cyan-200 mt-2 tracking-wider drop-shadow"></p>
+        </div>
+        <div class="w-full h-12 bg-black/90 fixed bottom-0 left-0 border-t border-amber-500/30"></div>
+    </div>
+
+    <!-- FINAL CAMPAIGN VICTORY SCREEN -->
+    <div id="campaignCompleteScreen" class="absolute inset-0 bg-[#050b14]/90 backdrop-blur-md flex flex-col items-center justify-center text-white hidden z-50 p-6 pointer-events-auto">
+        <h1 class="text-3xl md:text-4xl font-black text-amber-400 mb-1 tracking-widest drop-shadow-[0_4px_4px_rgba(0,0,0,0.9)]">🏴‍☠️ PIRATE'S DOMINION</h1>
+        <p class="text-xs text-emerald-400 font-bold mb-6 tracking-widest">THE EXPEDITION IS COMPLETE</p>
+        
+        <div class="bg-slate-900/95 border-2 border-amber-500/60 p-6 rounded-lg shadow-2xl w-full max-w-md text-[9px] space-y-2.5 mb-6">
+            <div class="flex justify-between text-slate-300"><span>Levels Completed:</span><span class="text-amber-400 font-bold">5 / 5</span></div>
+            <div class="flex justify-between text-slate-300"><span>Bosses Defeated:</span><span class="text-amber-400 font-bold">2 / 2</span></div>
+            <div class="flex justify-between text-slate-300"><span>Thousand Sunny:</span><span class="text-red-400 font-bold">DEFEATED</span></div>
+            <div class="flex justify-between text-slate-300"><span>Leviathan (True Form):</span><span class="text-red-400 font-bold">DEFEATED</span></div>
+            <div class="flex justify-between text-slate-300"><span>Total Gold Earned:</span><span id="finalTotalGold" class="text-amber-400 font-bold">🪙 0</span></div>
+            <div class="flex justify-between text-slate-300"><span>Total Enemies Defeated:</span><span id="finalTotalEnemies" class="text-white font-bold">0</span></div>
+            <div class="pt-3 border-t border-slate-700 text-center italic text-amber-200/90 text-[8px]">
+                "Beyond every storm lies a new horizon."
+            </div>
+        </div>
+
+        <div id="statsModalBox" class="hidden bg-slate-950 border border-cyan-500/50 p-4 rounded mb-4 w-full max-w-md text-[8px] space-y-1.5 text-cyan-200">
+            <div class="font-bold text-cyan-400 mb-1">DETAILED EXPEDITION LOG</div>
+            <div id="detailedStatsText"></div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="window.returnFromEndingToMenu()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-3 rounded border border-slate-600 text-[9px] cursor-pointer">RETURN TO MAIN MENU</button>
+            <button onclick="window.toggleDetailedStats()" class="bg-cyan-900 hover:bg-cyan-800 text-cyan-200 font-bold px-4 py-3 rounded border border-cyan-500 text-[9px] cursor-pointer">VIEW CAMPAIGN STATISTICS</button>
+            <button onclick="window.confirmNewExpedition()" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-4 py-3 rounded border border-amber-300 text-[9px] cursor-pointer">NEW EXPEDITION</button>
+        </div>
+
+        <div id="newExpConfirmBox" class="hidden mt-4 bg-red-950/90 border border-red-500 p-3 rounded text-center text-[8px] space-y-2">
+            <p class="text-red-200">Reset campaign progress for a new expedition? (Your total gold and upgrades will be kept!)</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="window.executeNewExpedition()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-3 py-1.5 rounded cursor-pointer">CONFIRM RESET</button>
+                <button onclick="document.getElementById('newExpConfirmBox').classList.add('hidden')" class="bg-slate-800 text-slate-300 px-3 py-1.5 rounded cursor-pointer">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME STATE & CAMPAIGN DATA ---
+        const gameState = {
+            currentLevel: 1,
+            maxUnlockedLevel: 1,
+            gold: 0,
+            totalEnemiesDefeated: 0,
+            campaignCompleted: false,
+            audioSettings: {
+                master: 0.8,
+                music: 0.5,
+                sfx: 0.8,
+                muted: false
+            },
+            upgrades: {
+                damage: 0,
+                reload: 0,
+                laser: 0,
+                speed: 0,
+                boost: 0,
+                armor: 0,
+                laserEnergy: 0
+            }
+        };
+
+        function saveGame() {
+            localStorage.setItem('pirates_dominion_save', JSON.stringify(gameState));
+        }
+
+        function loadGame() {
+            const saved = localStorage.getItem('pirates_dominion_save');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    gameState.currentLevel = data.currentLevel || 1;
+                    gameState.maxUnlockedLevel = data.maxUnlockedLevel || 1;
+                    gameState.gold = data.gold || 0;
+                    gameState.totalEnemiesDefeated = data.totalEnemiesDefeated || 0;
+                    gameState.campaignCompleted = data.campaignCompleted || false;
+                    if (data.audioSettings) gameState.audioSettings = { ...gameState.audioSettings, ...data.audioSettings };
+                    gameState.upgrades = data.upgrades || gameState.upgrades;
+                } catch(e) {}
+            }
+        }
+        loadGame();
+
+        // Level Configurations
+        const levelConfigs = {
+            1: { name: 'Level 1: The Pirate Waters', smallShips: 5, largeShips: 0, boss: false, color: '#0d2137' },
+            2: { name: 'Level 2: The Dangerous Strait', smallShips: 10, largeShips: 1, boss: false, color: '#091c2e' },
+            3: { name: 'Level 3: The Forgotten Sea', smallShips: 15, largeShips: 3, boss: false, color: '#081a24' },
+            4: { name: 'Level 4: The Pirate Empire', smallShips: 20, largeShips: 5, boss: 'carrier', color: '#06121a' },
+            5: { name: "Level 5: Leviathan's Abyss", smallShips: 0, largeShips: 0, boss: 'leviathan', color: '#040b10' }
+        };
+
+        // --- UPGRADE SHOP DATA ---
+        const upgradeShopData = [
+            { id: 'damage', name: 'Cannon Damage', basePrice: 150, priceMult: 1.6, maxLevel: 5, desc: 'Increases cannonball impact damage' },
+            { id: 'reload', name: 'Cannon Reload', basePrice: 200, priceMult: 1.7, maxLevel: 5, desc: 'Reduces cannon reload cooldown' },
+            { id: 'laser', name: 'Laser Weapon', basePrice: 500, priceMult: 2.0, maxLevel: 3, desc: 'Unlocks and upgrades the special Energy Laser [E]' },
+            { id: 'speed', name: 'Ship Speed', basePrice: 175, priceMult: 1.5, maxLevel: 5, desc: 'Increases maximum sailing speed' },
+            { id: 'boost', name: 'Boost System', basePrice: 300, priceMult: 1.8, maxLevel: 3, desc: 'Unlocks and improves speed boost [SPACE]' },
+            { id: 'armor', name: 'Ship Armor', basePrice: 200, priceMult: 1.6, maxLevel: 5, desc: 'Increases maximum hull HP' },
+            { id: 'laserEnergy', name: 'Laser Battery', basePrice: 250, priceMult: 1.6, maxLevel: 4, desc: 'Increases laser energy capacity and recharge' }
+        ];
+
+        // --- ENGINE & SETUP ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const minimapCtx = minimapCanvas.getContext('2d');
+        minimapCtx.imageSmoothingEnabled = false;
+
+        // Background / Menu Canvases
+        const menuBgCanvas = document.getElementById('menuBgCanvas');
+        const menuCtx = menuBgCanvas ? menuBgCanvas.getContext('2d') : null;
+        const levelMapCanvas = document.getElementById('levelMapCanvas');
+        const levelMapCtx = levelMapCanvas ? levelMapCanvas.getContext('2d') : null;
+        const harborBgCanvas = document.getElementById('harborBgCanvas');
+        const harborCtx = harborBgCanvas ? harborBgCanvas.getContext('2d') : null;
+
+        function resizeBackgroundCanvases() {
+            if (menuBgCanvas) { menuBgCanvas.width = window.innerWidth; menuBgCanvas.height = window.innerHeight; }
+            if (levelMapCanvas) { levelMapCanvas.width = window.innerWidth; levelMapCanvas.height = window.innerHeight; }
+            if (harborBgCanvas) { harborBgCanvas.width = window.innerWidth; harborBgCanvas.height = window.innerHeight; }
+        }
+        window.addEventListener('resize', resizeBackgroundCanvases);
+        resizeBackgroundCanvases();
+
+        let menuAnimTimer = 0;
+        function renderMenuBackground() {
+            if (!menuCtx || document.getElementById('mainMenu').classList.contains('hidden')) return;
+            menuAnimTimer += 0.03;
+            menuCtx.fillStyle = '#071628';
+            menuCtx.fillRect(0, 0, menuBgCanvas.width, menuBgCanvas.height);
+
+            // Draw animated ocean waves & streaks
+            menuCtx.strokeStyle = 'rgba(14, 165, 233, 0.25)';
+            menuCtx.lineWidth = 2;
+            for (let i = 0; i < 20; i++) {
+                const x = (i * 120 + menuAnimTimer * 20) % (menuBgCanvas.width + 100) - 50;
+                const y = (i * 70 + Math.sin(menuAnimTimer + i) * 30) % menuBgCanvas.height;
+                menuCtx.beginPath();
+                menuCtx.moveTo(x, y);
+                menuCtx.lineTo(x + 40, y + 10);
+                menuCtx.stroke();
+            }
+
+            // Draw distant pixel ship
+            const sx = (menuAnimTimer * 40) % (menuBgCanvas.width + 200) - 100;
+            const sy = menuBgCanvas.height * 0.4 + Math.sin(menuAnimTimer * 2) * 8;
+            menuCtx.fillStyle = '#1e293b';
+            menuCtx.fillRect(sx, sy, 30, 14);
+            menuCtx.fillStyle = '#f8fafc';
+            menuCtx.fillRect(sx + 8, sy - 12, 14, 12);
+
+            requestAnimationFrame(renderMenuBackground);
+        }
+        requestAnimationFrame(renderMenuBackground);
+
+        function renderShopBackground() {
+            if (!harborCtx || document.getElementById('shopScreen').classList.contains('hidden')) return;
+            menuAnimTimer += 0.03;
+            harborCtx.fillStyle = '#081a2c';
+            harborCtx.fillRect(0, 0, harborBgCanvas.width, harborBgCanvas.height);
+
+            // Draw harbor pier wood planks
+            harborCtx.fillStyle = '#45220d';
+            harborCtx.fillRect(0, harborBgCanvas.height * 0.6, harborBgCanvas.width, 140);
+            harborCtx.strokeStyle = '#271105';
+            harborCtx.lineWidth = 2;
+            for (let x = 0; x < harborBgCanvas.width; x += 40) {
+                harborCtx.beginPath(); harborCtx.moveTo(x, harborBgCanvas.height * 0.6); harborCtx.lineTo(x, harborBgCanvas.height); harborCtx.stroke();
+            }
+
+            // Draw docked ship silhouette
+            const dx = harborBgCanvas.width * 0.5 - 60;
+            const dy = harborBgCanvas.height * 0.5 - 20 + Math.sin(menuAnimTimer) * 3;
+            harborCtx.fillStyle = '#654321';
+            harborCtx.fillRect(dx, dy, 120, 45);
+            harborCtx.fillStyle = '#f8fafc';
+            harborCtx.fillRect(dx + 30, dy - 35, 20, 35);
+            harborCtx.fillRect(dx + 70, dy - 25, 18, 25);
+
+            requestAnimationFrame(renderShopBackground);
+        }
+        requestAnimationFrame(renderShopBackground);
+
+        let isMinimapExpanded = false;
+        function toggleMinimapSize() {
+            isMinimapExpanded = !isMinimapExpanded;
+            const btn = document.getElementById('minimapToggleBtn');
+            if (isMinimapExpanded) {
+                minimapCanvas.width = 300; minimapCanvas.height = 300;
+                btn.innerText = 'COLLAPSE [M]';
+            } else {
+                minimapCanvas.width = 180; minimapCanvas.height = 180;
+                btn.innerText = 'EXPAND [M]';
+            }
+        }
+        window.toggleMinimapSize = toggleMinimapSize;
+        window.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm') toggleMinimapSize(); });
+
+        const VIRTUAL_WIDTH = 640;
+        const VIRTUAL_HEIGHT = 360;
+        const virtualCanvas = document.createElement('canvas');
+        virtualCanvas.width = VIRTUAL_WIDTH; virtualCanvas.height = VIRTUAL_HEIGHT;
+        const vCtx = virtualCanvas.getContext('2d');
+        vCtx.imageSmoothingEnabled = false;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            ctx.imageSmoothingEnabled = false;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const WORLD_WIDTH = 4000;
+        const WORLD_HEIGHT = 4000;
+
+        const keys = {};
+        const mouse = { x: 0, y: 0, down: false };
+
+        window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+        window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+        window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+        window.addEventListener('mousedown', e => { if (e.button === 0) mouse.down = true; sounds.init(); });
+        window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
+
+        // --- PROCEDURAL ORIGINAL SOUNDTRACK & SFX MANAGER ---
+        class SoundManager {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.musicGain = null;
+                this.sfxGain = null;
+                this.currentTrack = null;
+                this.bgmTimer = null;
+                this.stepIndex = 0;
+
+                // Continuous Ocean & Sailing Loop Nodes
+                this.sailingGain = null;
+                this.oceanAmbienceGain = null;
+                this.noiseBuffer = null;
+
+                // Original chiptune melodic patterns (frequencies in Hz, 0 = rest)
+                this.tracks = {
+                    MAIN_MENU: {
+                        tempo: 260,
+                        wave: 'triangle',
+                        bassWave: 'sine',
+                        notes: [261.6, 329.6, 392.0, 523.3, 493.9, 392.0, 329.6, 293.7, 349.2, 440.0, 523.3, 493.9, 392.0, 329.6, 293.7, 261.6],
+                        bass:  [130.8, 0,     196.0, 0,     130.8, 0,     196.0, 0,     174.6, 0,     220.0, 0,     196.0, 0,     146.8, 0]
+                    },
+                    EXPLORATION: {
+                        tempo: 280,
+                        wave: 'triangle',
+                        bassWave: 'sine',
+                        notes: [293.7, 349.2, 440.0, 392.0, 349.2, 329.6, 293.7, 261.6, 293.7, 440.0, 523.3, 493.9, 440.0, 392.0, 349.2, 329.6],
+                        bass:  [146.8, 0,     220.0, 0,     174.6, 0,     220.0, 0,     146.8, 0,     220.0, 0,     196.0, 0,     164.8, 0]
+                    },
+                    NAVAL_COMBAT: {
+                        tempo: 165,
+                        wave: 'sawtooth',
+                        bassWave: 'square',
+                        notes: [220.0, 220.0, 261.6, 293.7, 329.6, 293.7, 261.6, 220.0, 196.0, 196.0, 246.9, 293.7, 329.6, 392.0, 329.6, 293.7],
+                        bass:  [110.0, 110.0, 110.0, 110.0, 130.8, 130.8, 130.8, 130.8, 98.0,  98.0,  98.0,  98.0,  110.0, 110.0, 110.0, 110.0]
+                    },
+                    THOUSAND_SUNNY_BOSS: {
+                        tempo: 145,
+                        wave: 'square',
+                        bassWave: 'sawtooth',
+                        notes: [196.0, 233.1, 261.6, 293.7, 311.1, 293.7, 261.6, 233.1, 196.0, 293.7, 392.0, 349.2, 311.1, 293.7, 261.6, 233.1],
+                        bass:  [98.0,  98.0,  116.5, 116.5, 130.8, 130.8, 146.8, 146.8, 98.0,  98.0,  98.0,  98.0,  130.8, 116.5, 98.0,  98.0]
+                    },
+                    LEVIATHAN_PHASE_1: {
+                        tempo: 240,
+                        wave: 'sawtooth',
+                        bassWave: 'triangle',
+                        notes: [130.8, 138.6, 155.6, 138.6, 130.8, 116.5, 110.0, 116.5, 130.8, 155.6, 185.0, 155.6, 138.6, 130.8, 110.0, 98.0],
+                        bass:  [65.4,  0,     65.4,  0,     55.0,  0,     55.0,  0,     65.4,  0,     73.4,  0,     65.4,  0,     55.0,  0]
+                    },
+                    LEVIATHAN_PHASE_2: {
+                        tempo: 120,
+                        wave: 'sawtooth',
+                        bassWave: 'sawtooth',
+                        notes: [146.8, 155.6, 174.6, 220.0, 233.1, 220.0, 174.6, 155.6, 146.8, 220.0, 293.7, 311.1, 293.7, 233.1, 220.0, 174.6],
+                        bass:  [73.4,  73.4,  73.4,  73.4,  87.3,  87.3,  87.3,  87.3,  73.4,  73.4,  73.4,  73.4,  110.0, 110.0, 87.3,  73.4]
+                    },
+                    ENDING: {
+                        tempo: 310,
+                        wave: 'triangle',
+                        bassWave: 'sine',
+                        notes: [392.0, 440.0, 493.9, 587.3, 659.3, 587.3, 493.9, 440.0, 392.0, 493.9, 587.3, 784.0, 659.3, 587.3, 493.9, 587.3],
+                        bass:  [196.0, 0,     246.9, 0,     220.0, 0,     261.6, 0,     196.0, 0,     246.9, 0,     293.7, 0,     196.0, 0]
+                    }
+                };
+            }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    this.masterGain = this.ctx.createGain();
+                    this.musicGain = this.ctx.createGain();
+                    this.sfxGain = this.ctx.createGain();
+                    this.musicGain.connect(this.masterGain);
+                    this.sfxGain.connect(this.masterGain);
+                    this.masterGain.connect(this.ctx.destination);
+
+                    // Create reusable white/pink noise buffer for cannons and ocean loops
+                    const bufSize = this.ctx.sampleRate * 2;
+                    this.noiseBuffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+                    const data = this.noiseBuffer.getChannelData(0);
+                    let b0 = 0, b1 = 0, b2 = 0;
+                    for (let i = 0; i < bufSize; i++) {
+                        const white = Math.random() * 2 - 1;
+                        b0 = 0.99765 * b0 + white * 0.0990460;
+                        b1 = 0.96300 * b1 + white * 0.2965164;
+                        b2 = 0.57000 * b2 + white * 1.0526913;
+                        data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.15;
+                    }
+
+                    this.setupOceanLoops();
+                    this.applyVolumes();
+                    if (!this.currentTrack) this.setTrack('MAIN_MENU');
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            setupOceanLoops() {
+                if (!this.ctx || !this.noiseBuffer) return;
+                // Ambient ocean waves loop
+                const ambSrc = this.ctx.createBufferSource();
+                ambSrc.buffer = this.noiseBuffer;
+                ambSrc.loop = true;
+                const ambFilter = this.ctx.createBiquadFilter();
+                ambFilter.type = 'lowpass';
+                ambFilter.frequency.setValueAtTime(220, this.ctx.currentTime);
+                this.oceanAmbienceGain = this.ctx.createGain();
+                this.oceanAmbienceGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                ambSrc.connect(ambFilter);
+                ambFilter.connect(this.oceanAmbienceGain);
+                this.oceanAmbienceGain.connect(this.sfxGain);
+                ambSrc.start();
+
+                // Speed-modulated ship sailing wake loop
+                const sailSrc = this.ctx.createBufferSource();
+                sailSrc.buffer = this.noiseBuffer;
+                sailSrc.loop = true;
+                const sailFilter = this.ctx.createBiquadFilter();
+                sailFilter.type = 'bandpass';
+                sailFilter.frequency.setValueAtTime(480, this.ctx.currentTime);
+                sailFilter.Q.setValueAtTime(0.9, this.ctx.currentTime);
+                this.sailingGain = this.ctx.createGain();
+                this.sailingGain.gain.setValueAtTime(0.0, this.ctx.currentTime);
+                sailSrc.connect(sailFilter);
+                sailFilter.connect(this.sailingGain);
+                this.sailingGain.connect(this.sfxGain);
+                sailSrc.start();
+            }
+            updateSailingAudio(speed, isBoosting, isPlaying) {
+                if (!this.ctx || !this.sailingGain || !this.oceanAmbienceGain) return;
+                const now = this.ctx.currentTime;
+                if (!isPlaying || gameState.audioSettings.muted) {
+                    this.sailingGain.gain.setTargetAtTime(0, now, 0.15);
+                    this.oceanAmbienceGain.gain.setTargetAtTime(0.04, now, 0.2);
+                    return;
+                }
+                this.oceanAmbienceGain.gain.setTargetAtTime(0.11, now, 0.2);
+                const absSpeed = Math.abs(speed);
+                let targetGain = Math.min(0.28, (absSpeed / 3.2) * 0.22);
+                if (isBoosting) targetGain = Math.min(0.45, targetGain * 1.7);
+                if (absSpeed < 0.15) targetGain = 0;
+                this.sailingGain.gain.setTargetAtTime(targetGain, now, 0.1);
+            }
+            applyVolumes() {
+                if (!this.ctx) return;
+                const s = gameState.audioSettings;
+                this.masterGain.gain.setValueAtTime(s.muted ? 0 : s.master, this.ctx.currentTime);
+                this.musicGain.gain.setValueAtTime(s.music * 0.35, this.ctx.currentTime);
+                this.sfxGain.gain.setValueAtTime(s.sfx, this.ctx.currentTime);
+            }
+            setTrack(trackName) {
+                if (this.currentTrack === trackName) return;
+                this.currentTrack = trackName;
+                this.stepIndex = 0;
+                if (this.bgmTimer) clearInterval(this.bgmTimer);
+                const track = this.tracks[trackName];
+                if (!track) return;
+
+                this.bgmTimer = setInterval(() => {
+                    if (!this.ctx || this.ctx.state !== 'running' || gameState.audioSettings.muted) return;
+                    const freq = track.notes[this.stepIndex % track.notes.length];
+                    const bassFreq = track.bass[this.stepIndex % track.bass.length];
+                    const now = this.ctx.currentTime;
+                    const dur = (track.tempo / 1000) * 0.85;
+
+                    if (freq > 0) {
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        osc.type = track.wave;
+                        osc.frequency.setValueAtTime(freq, now);
+                        g.gain.setValueAtTime(0.18, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                        osc.connect(g); g.connect(this.musicGain);
+                        osc.start(now); osc.stop(now + dur);
+                    }
+                    if (bassFreq > 0) {
+                        const bOsc = this.ctx.createOscillator();
+                        const bg = this.ctx.createGain();
+                        bOsc.type = track.bassWave;
+                        bOsc.frequency.setValueAtTime(bassFreq, now);
+                        bg.gain.setValueAtTime(0.24, now);
+                        bg.gain.exponentialRampToValueAtTime(0.001, now + dur * 1.2);
+                        bOsc.connect(bg); bg.connect(this.musicGain);
+                        bOsc.start(now); bOsc.stop(now + dur * 1.2);
+                    }
+                    this.stepIndex++;
+                }, track.tempo);
+            }
+            playCannon(isHeavyBoss = false) {
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const duration = isHeavyBoss ? 0.85 : 0.55;
+                    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * duration, this.ctx.sampleRate);
+                    const d = buf.getChannelData(0);
+                    for (let i = 0; i < d.length; i++) {
+                        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * (isHeavyBoss ? 0.24 : 0.15)));
+                    }
+                    const src = this.ctx.createBufferSource(); src.buffer = buf;
+                    const filt = this.ctx.createBiquadFilter(); filt.type = 'lowpass';
+                    filt.frequency.setValueAtTime(isHeavyBoss ? 240 : 380, now);
+                    filt.frequency.exponentialRampToValueAtTime(65, now + duration);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(isHeavyBoss ? 1.0 : 0.85, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+                    // Sub-bass punch oscillator for heavy cannon feel
+                    const sub = this.ctx.createOscillator();
+                    const subGain = this.ctx.createGain();
+                    sub.type = 'sine';
+                    sub.frequency.setValueAtTime(isHeavyBoss ? 95 : 130, now);
+                    sub.frequency.exponentialRampToValueAtTime(28, now + duration * 0.8);
+                    subGain.gain.setValueAtTime(isHeavyBoss ? 0.9 : 0.65, now);
+                    subGain.gain.exponentialRampToValueAtTime(0.01, now + duration * 0.8);
+
+                    src.connect(filt); filt.connect(gain); gain.connect(this.sfxGain);
+                    sub.connect(subGain); subGain.connect(this.sfxGain);
+                    src.start(now); sub.start(now); sub.stop(now + duration);
+                } catch(e){}
+            }
+            playWaterSplash() {
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.35, this.ctx.sampleRate);
+                    const d = buf.getChannelData(0);
+                    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.1));
+                    const src = this.ctx.createBufferSource(); src.buffer = buf;
+                    const filt = this.ctx.createBiquadFilter(); filt.type = 'bandpass';
+                    filt.frequency.setValueAtTime(650, now);
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    src.connect(filt); filt.connect(gain); gain.connect(this.sfxGain);
+                    src.start(now);
+                } catch(e){}
+            }
+            playShipCollision() {
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(115, now);
+                    osc.frequency.exponentialRampToValueAtTime(38, now + 0.32);
+                    gain.gain.setValueAtTime(0.85, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+                    osc.connect(gain); gain.connect(this.sfxGain);
+                    osc.start(now); osc.stop(now + 0.32);
+                } catch(e){}
+            }
+            playExplosion() {
+                if (!this.ctx) return;
+                try {
+                    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.9, this.ctx.sampleRate);
+                    const d = buf.getChannelData(0);
+                    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.3));
+                    const src = this.ctx.createBufferSource(); src.buffer = buf;
+                    const filt = this.ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.setValueAtTime(180, this.ctx.currentTime);
+                    const gain = this.ctx.createGain(); gain.gain.setValueAtTime(1.0, this.ctx.currentTime);
+                    src.connect(filt); filt.connect(gain); gain.connect(this.sfxGain);
+                    src.start();
+                } catch(e){}
+            }
+            playLaser() {
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(160, now + 0.35);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.connect(gain); gain.connect(this.sfxGain);
+                    osc.start(now); osc.stop(now + 0.35);
+                } catch(e){}
+            }
+            playBossRoar() {
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(110, now);
+                    osc.frequency.linearRampToValueAtTime(55, now + 1.1);
+                    gain.gain.setValueAtTime(0.7, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 1.1);
+                    osc.connect(gain); gain.connect(this.sfxGain);
+                    osc.start(now); osc.stop(now + 1.1);
+                } catch(e){}
+            }
+            playUiClick() {
+                if (!this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.setValueAtTime(780, now + 0.05);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                    osc.connect(gain); gain.connect(this.sfxGain);
+                    osc.start(now); osc.stop(now + 0.12);
+                } catch(e){}
+            }
+        }
+        const sounds = new SoundManager();
+
+        function updateAudioSettings() {
+            gameState.audioSettings.master = parseFloat(document.getElementById('masterVol').value);
+            gameState.audioSettings.music = parseFloat(document.getElementById('musicVol').value);
+            gameState.audioSettings.sfx = parseFloat(document.getElementById('soundVol').value);
+            sounds.init();
+            sounds.applyVolumes();
+            saveGame();
+        }
+        window.updateAudioSettings = updateAudioSettings;
+
+        function toggleMuteAll() {
+            sounds.init();
+            gameState.audioSettings.muted = !gameState.audioSettings.muted;
+            sounds.applyVolumes();
+            const isMuted = gameState.audioSettings.muted;
+            document.getElementById('muteAllBtn').innerText = isMuted ? 'ON (MUTED)' : 'OFF';
+            document.getElementById('hudAudioBtn').innerText = isMuted ? '🔇 OFF' : '🔊 ON';
+            saveGame();
+        }
+        window.toggleMuteAll = toggleMuteAll;
+
+        // --- CAMERA SYSTEM ---
+        const camera = {
+            x: 0,
+            y: 0,
+            update(target) {
+                if (!target) return;
+                this.x = Math.max(0, Math.min(WORLD_WIDTH - VIRTUAL_WIDTH, target.x - VIRTUAL_WIDTH / 2));
+                this.y = Math.max(0, Math.min(WORLD_HEIGHT - VIRTUAL_HEIGHT, target.y - VIRTUAL_HEIGHT / 2));
+            }
+        };
+
+        // --- PARTICLE & FLOATING TEXT SYSTEM ---
+        class ParticleManager {
+            constructor() {
+                this.particles = [];
+                this.texts = [];
+                this.muzzleFlashes = [];
+            }
+            addMuzzleFlash(x, y, angle, scale = 1) {
+                this.muzzleFlashes.push({ x, y, angle, scale, life: 7, maxLife: 7 });
+                for (let i = 0; i < Math.floor(6 * scale); i++) {
+                    const spread = angle + (Math.random() - 0.5) * 0.7;
+                    const spd = (Math.random() * 2.2 + 0.8) * scale;
+                    this.particles.push({
+                        x, y, vx: Math.cos(spread) * spd, vy: Math.sin(spread) * spd,
+                        life: 16 + Math.random() * 12, maxLife: 28,
+                        color: Math.random() > 0.45 ? '#94a3b8' : '#cbd5e1',
+                        size: Math.ceil(2.5 * scale)
+                    });
+                }
+            }
+            addSmokeTrail(x, y, size = 2) {
+                this.particles.push({
+                    x: x + (Math.random() - 0.5) * 2,
+                    y: y + (Math.random() - 0.5) * 2,
+                    vx: (Math.random() - 0.5) * 0.3,
+                    vy: (Math.random() - 0.5) * 0.3,
+                    life: 14, maxLife: 14,
+                    color: Math.random() > 0.5 ? '#64748b' : '#475569',
+                    size
+                });
+            }
+            addSplash(x, y) {
+                for (let i = 0; i < 8; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = Math.random() * 1.8 + 0.5;
+                    this.particles.push({
+                        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                        life: 25 + Math.random() * 15, maxLife: 40,
+                        color: Math.random() > 0.35 ? '#f0f9ff' : '#38bdf8', size: 2.5
+                    });
+                }
+            }
+            addWoodDebris(x, y) {
+                for (let i = 0; i < 10; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = Math.random() * 2.5 + 0.8;
+                    this.particles.push({
+                        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                        life: 24 + Math.random() * 14, maxLife: 38,
+                        color: Math.random() > 0.5 ? '#78350f' : '#b45309', size: 3
+                    });
+                }
+            }
+            addExplosion(x, y) {
+                for (let i = 0; i < 18; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = Math.random() * 3.2 + 0.6;
+                    const colors = ['#ef4444', '#f97316', '#facc15', '#ffffff', '#1e293b'];
+                    this.particles.push({
+                        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                        life: 28 + Math.random() * 18, maxLife: 46,
+                        color: colors[Math.floor(Math.random() * colors.length)], size: 3.5
+                    });
+                }
+            }
+            addFloatingText(x, y, text, color) {
+                this.texts.push({ x, y, text, color, life: 55, vy: -0.6 });
+            }
+            update() {
+                for (let i = this.muzzleFlashes.length - 1; i >= 0; i--) {
+                    this.muzzleFlashes[i].life--;
+                    if (this.muzzleFlashes[i].life <= 0) this.muzzleFlashes.splice(i, 1);
+                }
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx; p.y += p.vy;
+                    p.life--;
+                    if (p.life <= 0) this.particles.splice(i, 1);
+                }
+                for (let i = this.texts.length - 1; i >= 0; i--) {
+                    const t = this.texts[i];
+                    t.y += t.vy;
+                    t.life--;
+                    if (t.life <= 0) this.texts.splice(i, 1);
+                }
+            }
+            draw(ctx) {
+                for (const mf of this.muzzleFlashes) {
+                    ctx.save();
+                    ctx.translate(Math.floor(mf.x - camera.x), Math.floor(mf.y - camera.y));
+                    ctx.rotate(mf.angle);
+                    const s = mf.scale;
+                    ctx.fillStyle = '#f97316';
+                    ctx.fillRect(0, -5 * s, 14 * s, 10 * s);
+                    ctx.fillStyle = '#facc15';
+                    ctx.fillRect(2 * s, -3.5 * s, 10 * s, 7 * s);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(2 * s, -2 * s, 6 * s, 4 * s);
+                    ctx.restore();
+                }
+                for (const p of this.particles) {
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(Math.floor(p.x - camera.x), Math.floor(p.y - camera.y), p.size, p.size);
+                }
+                ctx.font = '8px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                for (const t of this.texts) {
+                    ctx.fillStyle = t.color;
+                    ctx.fillText(t.text, Math.floor(t.x - camera.x), Math.floor(t.y - camera.y));
+                }
+            }
+        }
+        const particles = new ParticleManager();
+
+        // --- OCEAN WAVES & CURRENTS SYSTEM ---
+        class OceanSystem {
+            constructor(level) {
+                this.level = level;
+                this.waveTimer = 0;
+                this.currents = [
+                    { x: 800, y: 800, w: 600, h: 300, vx: 0.4, vy: 0.15 },
+                    { x: 2400, y: 2400, w: 700, h: 350, vx: -0.35, vy: -0.2 }
+                ];
+            }
+            update(player, enemies) {
+                this.waveTimer += 0.04;
+                const ships = [player, ...enemies.filter(e => e.isAlive)];
+                for (const ship of ships) {
+                    if (!ship || !ship.isAlive) continue;
+                    if (Math.abs(ship.speed) > 0.6 && Math.random() < 0.35) {
+                        particles.addSplash(
+                            ship.x - Math.cos(ship.angle) * (ship.radius * 0.8),
+                            ship.y - Math.sin(ship.angle) * (ship.radius * 0.8)
+                        );
+                    }
+                    for (const cur of this.currents) {
+                        if (ship.x >= cur.x && ship.x <= cur.x + cur.w && ship.y >= cur.y && ship.y <= cur.y + cur.h) {
+                            ship.x += cur.vx;
+                            ship.y += cur.vy;
+                            resolveIslandCollisions(ship);
+                        }
+                    }
+                }
+            }
+            draw(ctx, baseColor) {
+                ctx.fillStyle = baseColor || '#0d2137';
+                ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+
+                const gridSize = 64;
+                const startX = Math.floor(camera.x / gridSize) * gridSize;
+                const startY = Math.floor(camera.y / gridSize) * gridSize;
+
+                for (let wx = startX; wx < camera.x + VIRTUAL_WIDTH + gridSize; wx += gridSize) {
+                    for (let wy = startY; wy < camera.y + VIRTUAL_HEIGHT + gridSize; wy += gridSize) {
+                        const sx = Math.floor(wx - camera.x);
+                        const sy = Math.floor(wy - camera.y);
+                        const offset = Math.sin(this.waveTimer + wx * 0.01 + wy * 0.01) * 6;
+
+                        ctx.fillStyle = 'rgba(14, 165, 233, 0.22)';
+                        ctx.fillRect(sx + offset, sy + 12, 18, 2);
+                        ctx.fillRect(sx + 28 - offset, sy + 42, 14, 2);
+
+                        if ((Math.floor(wx / gridSize) + Math.floor(wy / gridSize)) % 3 === 0) {
+                            ctx.fillStyle = 'rgba(224, 242, 254, 0.16)';
+                            ctx.fillRect(sx + 16 + offset * 0.5, sy + 26, 4, 2);
+                        }
+                    }
+                }
+
+                // Draw directional currents
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+                for (const cur of this.currents) {
+                    const cx = cur.x - camera.x;
+                    const cy = cur.y - camera.y;
+                    ctx.fillRect(cx, cy, cur.w, cur.h);
+                    ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+                    for (let i = 0; i < 12; i++) {
+                        const streakX = cx + ((i * 75 + this.waveTimer * 35 * Math.sign(cur.vx)) % cur.w + cur.w) % cur.w;
+                        const streakY = cy + ((i * 43) % cur.h);
+                        ctx.fillRect(streakX, streakY, 16, 2);
+                    }
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+                }
+            }
+        }
+        let oceanSystem = null;
+
+        // --- WORLD OBJECTS (ISLANDS, ROCKS, BARRELS) ---
+        class WorldObjects {
+            constructor(level) {
+                this.islands = [];
+                this.rocks = [];
+                this.barrels = [];
+                if (level === 1) {
+                    this.islands = [
+                        { x: 1200, y: 1200, radius: 150, color: '#22543d', sandColor: '#e2c792', name: 'Palm Cove', style: 'tropical' },
+                        { x: 2800, y: 2600, radius: 170, color: '#276749', sandColor: '#d6ba84', name: 'Sunset Atoll', style: 'tropical' }
+                    ];
+                    this.rocks = [{ x: 1800, y: 1400, radius: 35 }, { x: 2400, y: 2100, radius: 40 }];
+                    this.barrels = [{ x: 1500, y: 1500, radius: 12, gold: 50, collected: false }, { x: 2500, y: 2200, radius: 12, gold: 75, collected: false }];
+                } else if (level === 2) {
+                    this.islands = [
+                        { x: 1000, y: 2000, radius: 180, color: '#1e3f24', sandColor: '#bfae7e', name: 'Strait Isle', style: 'rocky' },
+                        { x: 3000, y: 1200, radius: 140, color: '#254a2c', sandColor: '#cca870', name: 'Mermaid Reef', style: 'rocky' }
+                    ];
+                    this.rocks = [{ x: 2000, y: 1500, radius: 40 }, { x: 2200, y: 2200, radius: 45 }];
+                    this.barrels = [{ x: 1800, y: 1200, radius: 12, gold: 80, collected: false }];
+                } else if (level === 3) {
+                    this.islands = [
+                        { x: 1500, y: 1500, radius: 160, color: '#2e5a36', sandColor: '#c2b280', name: 'Forgotten Atoll', style: 'forgotten' },
+                        { x: 3000, y: 2500, radius: 190, color: '#1e3f24', sandColor: '#d4c390', name: 'Shipwreck Rock', style: 'forgotten' }
+                    ];
+                    this.rocks = [{ x: 2000, y: 2000, radius: 50 }, { x: 1200, y: 2800, radius: 35 }];
+                    this.barrels = [{ x: 2500, y: 1500, radius: 12, gold: 120, collected: false }];
+                } else if (level === 4) {
+                    this.islands = [
+                        { x: 2000, y: 2000, radius: 240, color: '#152e1a', sandColor: '#a39160', name: 'Pirate Fortress', style: 'fortress' },
+                        { x: 1000, y: 1000, radius: 130, color: '#1e3f24', sandColor: '#b59e6d', name: 'Outpost Delta', style: 'fortress' }
+                    ];
+                    this.rocks = [{ x: 1500, y: 1200, radius: 45 }, { x: 2800, y: 1800, radius: 50 }, { x: 2200, y: 3000, radius: 40 }];
+                    this.barrels = [{ x: 1000, y: 3000, radius: 12, gold: 150, collected: false }];
+                } else {
+                    this.islands = [
+                        { x: 2000, y: 2000, radius: 260, color: '#3b2f1c', sandColor: '#ffd700', name: "LEGENDARY TREASURE ISLAND", style: 'abyss' }
+                    ];
+                    this.rocks = [{ x: 1400, y: 1400, radius: 55 }, { x: 2600, y: 1400, radius: 55 }, { x: 2000, y: 3000, radius: 60 }];
+                    this.barrels = [{ x: 2000, y: 1200, radius: 12, gold: 500, collected: false }];
+                }
+            }
+            draw(ctx) {
+                const time = Date.now() * 0.003;
+                for (const island of this.islands) {
+                    const rx = island.x - camera.x; const ry = island.y - camera.y;
+                    
+                    // Outer wave foam ring
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(rx, ry, island.radius + 16 + Math.sin(time) * 3, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    // Sandy beach base
+                    ctx.fillStyle = island.sandColor;
+                    ctx.beginPath(); ctx.arc(rx, ry, island.radius + 12, 0, Math.PI * 2); ctx.fill();
+
+                    // Main island landmass
+                    ctx.fillStyle = island.color;
+                    ctx.beginPath(); ctx.arc(rx, ry, island.radius, 0, Math.PI * 2); ctx.fill();
+
+                    // Pixel-art environmental details (trees, huts, campfire, watchtower)
+                    if (island.style === 'tropical' || island.style === 'forgotten') {
+                        // Palm clusters / trees
+                        ctx.fillStyle = '#14532d';
+                        ctx.fillRect(rx - 30, ry - 40, 14, 25);
+                        ctx.fillRect(rx + 25, ry + 15, 16, 28);
+                        ctx.fillRect(rx - 45, ry + 25, 12, 20);
+                        // Palm fronds
+                        ctx.fillStyle = '#22c55e';
+                        ctx.beginPath(); ctx.arc(rx - 23, ry - 42, 12, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(rx + 33, ry + 13, 14, 0, Math.PI * 2); ctx.fill();
+
+                        // Wooden Hut
+                        ctx.fillStyle = '#78350f';
+                        ctx.fillRect(rx - 15, ry - 15, 30, 24);
+                        ctx.fillStyle = '#9a3412';
+                        ctx.beginPath(); ctx.moveTo(rx - 18, ry - 15); ctx.lineTo(rx, ry - 30); ctx.lineTo(rx + 18, ry - 15); ctx.fill();
+                    } else if (island.style === 'rocky' || island.style === 'fortress') {
+                        // Stone fortifications / Watchtower
+                        ctx.fillStyle = '#334155';
+                        ctx.fillRect(rx - 20, ry - 25, 40, 40);
+                        ctx.fillStyle = '#475569';
+                        ctx.fillRect(rx - 12, ry - 45, 24, 25);
+                        ctx.fillStyle = '#ef4444'; // Flag
+                        ctx.fillRect(rx + 12, ry - 45, 14, 10);
+
+                        // Animated Campfire
+                        const fireSize = 4 + Math.sin(time * 6) * 1.5;
+                        ctx.fillStyle = '#f97316';
+                        ctx.beginPath(); ctx.arc(rx + 40, ry + 30, fireSize, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#facc15';
+                        ctx.beginPath(); ctx.arc(rx + 40, ry + 30, fireSize * 0.5, 0, Math.PI * 2); ctx.fill();
+                    } else {
+                        // Abyss / Legendary shrine
+                        ctx.fillStyle = '#1e1b4b';
+                        ctx.fillRect(rx - 25, ry - 25, 50, 50);
+                        ctx.fillStyle = '#a855f7'; // Glowing shrine crystal
+                        ctx.beginPath(); ctx.arc(rx, ry - 10, 8 + Math.sin(time * 4) * 2, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+                for (const rock of this.rocks) {
+                    const rx = rock.x - camera.x; const ry = rock.y - camera.y;
+                    ctx.fillStyle = '#475569';
+                    ctx.beginPath(); ctx.arc(rx, ry, rock.radius, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#64748b';
+                    ctx.beginPath(); ctx.arc(rx - 5, ry - 5, rock.radius * 0.6, 0, Math.PI * 2); ctx.fill();
+                }
+                for (const barrel of this.barrels) {
+                    if (barrel.collected) continue;
+                    const bx = barrel.x - camera.x; const by = barrel.y - camera.y;
+                    ctx.fillStyle = '#8b5a2b'; ctx.fillRect(bx - 6, by - 8, 12, 16);
+                    ctx.fillStyle = '#d4af37'; ctx.fillRect(bx - 6, by - 2, 12, 3);
+                }
+            }
+        }
+        let worldObjects = null;
+
+        // --- PROJECTILES ---
+        class ProjectileManager {
+            constructor() { this.projectiles = []; }
+            fire(x, y, angle, speed, isPlayer, isLaser = false, isHeavy = false) {
+                if (!isLaser) {
+                    particles.addMuzzleFlash(x, y, angle, isHeavy ? 1.5 : 1.0);
+                }
+                this.projectiles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    range: isLaser ? 700 : (isHeavy ? 620 : 560),
+                    distanceTraveled: 0,
+                    isPlayer,
+                    isLaser,
+                    isHeavy,
+                    size: isLaser ? 5 : (isHeavy ? 7 : 5.5)
+                });
+            }
+            update(ships, player, boss) {
+                for (let i = this.projectiles.length - 1; i >= 0; i--) {
+                    const p = this.projectiles[i];
+                    p.x += p.vx; p.y += p.vy; p.distanceTraveled += Math.hypot(p.vx, p.vy);
+
+                    // Smoke & energy trail particles
+                    if (!p.isLaser && Math.random() < 0.75) {
+                        particles.addSmokeTrail(p.x - p.vx * 0.5, p.y - p.vy * 0.5, p.isHeavy ? 3 : 2);
+                    }
+
+                    if (p.distanceTraveled >= p.range || p.x < 0 || p.x > WORLD_WIDTH || p.y < 0 || p.y > WORLD_HEIGHT) {
+                        particles.addSplash(p.x, p.y);
+                        if (Math.hypot(p.x - player.x, p.y - player.y) < 380) sounds.playWaterSplash();
+                        this.projectiles.splice(i, 1);
+                        continue;
+                    }
+                    let collided = false;
+                    for (const island of worldObjects.islands) {
+                        if (Math.hypot(p.x - island.x, p.y - island.y) < island.radius + 8) { collided = true; break; }
+                    }
+                    for (const rock of worldObjects.rocks) {
+                        if (Math.hypot(p.x - rock.x, p.y - rock.y) < rock.radius) { collided = true; break; }
+                    }
+                    if (collided) {
+                        particles.addSplash(p.x, p.y);
+                        particles.addWoodDebris(p.x, p.y);
+                        if (Math.hypot(p.x - player.x, p.y - player.y) < 380) sounds.playWaterSplash();
+                        this.projectiles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (p.isPlayer) {
+                        let hit = false;
+                        // Check collision with Boss Torpedoes if boss is Thousand Sunny
+                        if (boss && boss.isAlive && boss.type === 'carrier' && boss.torpedoes) {
+                            for (let t = boss.torpedoes.length - 1; t >= 0; t--) {
+                                const torp = boss.torpedoes[t];
+                                if (Math.hypot(p.x - torp.x, p.y - torp.y) < torp.radius + 7) {
+                                    const dmg = p.isLaser ? 100 : (25 + gameState.upgrades.damage * 10);
+                                    torp.hp -= dmg;
+                                    torp.flashTimer = 10;
+                                    particles.addSplash(p.x, p.y);
+                                    particles.addFloatingText(torp.x, torp.y - 15, `-${dmg}`, '#fbbf24');
+                                    hit = true;
+                                    if (torp.hp <= 0) {
+                                        particles.addExplosion(torp.x, torp.y);
+                                        sounds.playExplosion();
+                                        boss.torpedoes.splice(t, 1);
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (!hit && boss && boss.isAlive && checkPointInBossHull(p.x, p.y, boss, 6)) {
+                            const dmg = p.isLaser ? (35 + gameState.upgrades.laser * 15) : (25 + gameState.upgrades.damage * 10);
+                            boss.hp -= dmg;
+                            boss.flashTimer = 6;
+                            particles.addExplosion(p.x, p.y);
+                            particles.addWoodDebris(p.x, p.y);
+                            particles.addFloatingText(boss.x, boss.y - 20, `-${dmg}`, '#ff4d4d');
+                            sounds.playExplosion();
+                            hit = true;
+                        }
+                        for (const enemy of ships) {
+                            if (!enemy.isAlive) continue;
+                            if (Math.hypot(p.x - enemy.x, p.y - enemy.y) < enemy.radius + 3) {
+                                const dmg = p.isLaser ? (35 + gameState.upgrades.laser * 15) : (25 + gameState.upgrades.damage * 10);
+                                enemy.hp -= dmg;
+                                enemy.flashTimer = 6;
+                                particles.addExplosion(p.x, p.y);
+                                particles.addWoodDebris(p.x, p.y);
+                                particles.addFloatingText(enemy.x, enemy.y - 15, `-${dmg}`, '#ff4d4d');
+                                sounds.playExplosion();
+                                hit = true;
+                                break;
+                            }
+                        }
+                        if (hit) { this.projectiles.splice(i, 1); continue; }
+                    } else {
+                        if (player.isAlive && Math.hypot(p.x - player.x, p.y - player.y) < player.radius + 3) {
+                            const dmg = p.isHeavy ? 22 : 15;
+                            player.hp -= dmg;
+                            player.flashTimer = 6;
+                            particles.addExplosion(p.x, p.y);
+                            particles.addWoodDebris(p.x, p.y);
+                            particles.addFloatingText(player.x, player.y - 15, `-${dmg}`, '#ff4d4d');
+                            sounds.playExplosion();
+                            player.updateHud();
+                            this.projectiles.splice(i, 1);
+                            if (player.hp <= 0) { player.isAlive = false; triggerGameOver(); }
+                            continue;
+                        }
+                    }
+                }
+            }
+            draw(ctx) {
+                for (const p of this.projectiles) {
+                    const sx = Math.floor(p.x - camera.x);
+                    const sy = Math.floor(p.y - camera.y);
+                    if (p.isLaser) {
+                        ctx.fillStyle = '#06b6d4';
+                        ctx.fillRect(sx - 3, sy - 3, 6, 6);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(sx - 1, sy - 1, 2, 2);
+                    } else {
+                        const r = p.isHeavy ? 4.5 : 3.5;
+                        // Warm outer glow
+                        ctx.fillStyle = p.isHeavy ? 'rgba(249, 115, 22, 0.55)' : 'rgba(250, 204, 21, 0.45)';
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, r + 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Dark iron cannonball core
+                        ctx.fillStyle = '#1e293b';
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Specular pixel highlight
+                        ctx.fillStyle = '#cbd5e1';
+                        ctx.fillRect(sx - 1.5, sy - 1.5, 2, 2);
+                    }
+                }
+            }
+        }
+        const projectiles = new ProjectileManager();
+
+        // --- SHIP BASE & COLLISION / SEPARATION SYSTEM ---
+        class Ship {
+            constructor(x, y, isPlayer = false, shipClass = 'brigantine') {
+                this.x = x; this.y = y; this.angle = 0; this.speed = 0; this.shipClass = shipClass;
+                this.radius = shipClass === 'large' ? 28 : (shipClass === 'boss' ? 50 : 20);
+                this.maxHp = 100;
+                this.hp = 100;
+                this.isAlive = true;
+                this.isPlayer = isPlayer;
+            }
+            drawPixelShip(ctx, hullColor, sailColor, flagColor) {
+                ctx.save();
+                ctx.translate(Math.floor(this.x - camera.x), Math.floor(this.y - camera.y));
+                ctx.rotate(this.angle);
+                const length = 46, width = 22, halfL = length/2, halfW = width/2;
+
+                // Hull
+                ctx.fillStyle = hullColor;
+                ctx.beginPath();
+                ctx.moveTo(halfL, 0); ctx.lineTo(halfL - 6, -halfW); ctx.lineTo(-halfL, -halfW); ctx.lineTo(-halfL, halfW); ctx.lineTo(halfL - 6, halfW);
+                ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#1a0f08'; ctx.lineWidth = 1.5; ctx.stroke();
+
+                // Stern & Bow details
+                ctx.fillStyle = '#ffd700'; ctx.fillRect(halfL - 2, -2, 5, 4); // Figurehead
+                ctx.fillStyle = sailColor; ctx.fillRect(-12, -halfW + 2, 10, width - 4); ctx.fillRect(4, -halfW + 2, 10, width - 4);
+                ctx.restore();
+            }
+        }
+
+        // Robust Island Collision & Sliding Response for All Ships
+        function resolveIslandCollisions(ship) {
+            for (const island of worldObjects.islands) {
+                const dx = ship.x - island.x;
+                const dy = ship.y - island.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = island.radius + ship.radius;
+                if (dist < minDist && dist > 0) {
+                    const overlap = minDist - dist;
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    ship.x = island.x + nx * minDist;
+                    ship.y = island.y + ny * minDist;
+                    ship.speed *= 0.3; // Friction slowdown when touching coast
+                }
+            }
+            for (const rock of worldObjects.rocks) {
+                const dx = ship.x - rock.x;
+                const dy = ship.y - rock.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = rock.radius + ship.radius;
+                if (dist < minDist && dist > 0) {
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    ship.x = rock.x + nx * minDist;
+                    ship.y = rock.y + ny * minDist;
+                    ship.speed *= 0.3;
+                }
+            }
+        }
+
+        function resolveBossHullCollision(ship, bossObj) {
+            const dx = ship.x - bossObj.x;
+            const dy = ship.y - bossObj.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = ship.radius + bossObj.radius;
+            if (dist < minDist && dist > 0) {
+                const overlap = minDist - dist;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                if (ship.isPlayer) {
+                    ship.x += nx * overlap;
+                    ship.y += ny * overlap;
+                    if (!ship.bossCollisionCooldown || ship.bossCollisionCooldown <= 0) {
+                        ship.hp -= 15;
+                        ship.bossCollisionCooldown = 45;
+                        particles.addExplosion(ship.x, ship.y);
+                        sounds.playShipCollision();
+                        ship.updateHud();
+                        if (ship.hp <= 0) { ship.isAlive = false; triggerGameOver(); }
+                    }
+                } else {
+                    ship.x += nx * (overlap * 0.5);
+                    ship.y += ny * (overlap * 0.5);
+                }
+            }
+        }
+
+        function checkPointInBossHull(px, py, bossObj, buffer = 0) {
+            return Math.hypot(px - bossObj.x, py - bossObj.y) < bossObj.radius + buffer;
+        }
+
+        // Robust Collision & Separation Handler for Ships & Bosses
+        function resolveShipCollisions(player, enemies, boss) {
+            const allShips = [player, ...enemies.filter(e => e.isAlive)];
+            for (let i = 0; i < allShips.length; i++) {
+                const s1 = allShips[i];
+                if (!s1.isAlive) continue;
+
+                // Resolve collision against active Boss (Thousand Sunny / Leviathan)
+                if (boss && boss.isAlive) {
+                    resolveBossHullCollision(s1, boss);
+                }
+
+                for (let j = i + 1; j < allShips.length; j++) {
+                    const s2 = allShips[j];
+                    if (!s2.isAlive) continue;
+
+                    const dx = s2.x - s1.x;
+                    const dy = s2.y - s1.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minDist = s1.radius + s2.radius;
+
+                    if (dist < minDist && dist > 0) {
+                        const overlap = minDist - dist;
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+
+                        if (s1.isPlayer) {
+                            s2.x += nx * overlap;
+                            s2.y += ny * overlap;
+                        } else if (s2.isPlayer) {
+                            s1.x -= nx * overlap;
+                            s1.y -= ny * overlap;
+                        } else {
+                            s1.x -= nx * (overlap * 0.5);
+                            s1.y -= ny * (overlap * 0.5);
+                            s2.x += nx * (overlap * 0.5);
+                            s2.y += ny * (overlap * 0.5);
+                        }
+                    }
+                }
+            }
+        }
+
+        class PlayerShip extends Ship {
+            constructor(x, y) {
+                super(x, y, true, 'brigantine');
+                this.maxHp = 100 + (gameState.upgrades.armor * 30);
+                this.hp = this.maxHp;
+                this.maxSpeed = 2.8 + (gameState.upgrades.speed * 0.3);
+                this.acceleration = 0.055;
+                this.rotationSpeed = 0.035;
+                this.reloadCooldown = 0;
+                this.maxReloadCooldown = Math.max(15, 45 - (gameState.upgrades.reload * 6));
+                this.laserCooldown = 0;
+                this.maxLaserCooldown = 90;
+                this.boostTimer = 0;
+                this.boostDuration = 0;
+            }
+            update() {
+                if (!this.isAlive) return;
+                if (this.bossCollisionCooldown > 0) this.bossCollisionCooldown--;
+                if (keys['a'] || keys['arrowleft']) this.angle -= this.rotationSpeed;
+                if (keys['d'] || keys['arrowright']) this.angle += this.rotationSpeed;
+
+                let currentMaxSpeed = this.maxSpeed;
+                if (this.boostDuration > 0) {
+                    currentMaxSpeed *= 1.8;
+                    this.boostDuration--;
+                }
+
+                if (keys['w'] || keys['arrowup']) {
+                    this.speed = Math.min(currentMaxSpeed, this.speed + this.acceleration);
+                } else if (keys['s'] || keys['arrowdown']) {
+                    this.speed = Math.max(-currentMaxSpeed / 2, this.speed - this.acceleration);
+                } else {
+                    this.speed *= 0.95;
+                }
+
+                if (keys[' '] && gameState.upgrades.boost > 0 && this.boostTimer === 0 && this.boostDuration === 0) {
+                    this.boostDuration = 60 + gameState.upgrades.boost * 30;
+                    this.boostTimer = 180;
+                }
+                if (this.boostTimer > 0) this.boostTimer--;
+
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed;
+                this.x = Math.max(40, Math.min(WORLD_WIDTH - 40, this.x));
+                this.y = Math.max(40, Math.min(WORLD_HEIGHT - 40, this.y));
+
+                // Strict Island & Rock Collision Resolution
+                resolveIslandCollisions(this);
+
+                for (const barrel of worldObjects.barrels) {
+                    if (!barrel.collected && Math.hypot(this.x - barrel.x, this.y - barrel.y) < this.radius + barrel.radius) {
+                        barrel.collected = true;
+                        gameState.gold += barrel.gold;
+                        particles.addFloatingText(this.x, this.y - 25, `+${barrel.gold} Gold 🪙`, '#fbbf24');
+                        this.updateHud();
+                    }
+                }
+
+                if (this.reloadCooldown > 0) this.reloadCooldown--;
+                if (mouse.down && this.reloadCooldown === 0) {
+                    const worldMouseX = mouse.x * (VIRTUAL_WIDTH / canvas.width) + camera.x;
+                    const worldMouseY = mouse.y * (VIRTUAL_HEIGHT / canvas.height) + camera.y;
+                    const fireAngle = Math.atan2(worldMouseY - this.y, worldMouseX - this.x);
+                    const muzzleX = this.x + Math.cos(fireAngle) * 20;
+                    const muzzleY = this.y + Math.sin(fireAngle) * 20;
+                    projectiles.fire(muzzleX, muzzleY, fireAngle, 8.2, true, false, false);
+                    this.recoilOffset = 3.5;
+                    sounds.playCannon(false);
+                    this.reloadCooldown = this.maxReloadCooldown;
+                }
+
+                if (this.laserCooldown > 0) this.laserCooldown--;
+                if (keys['e'] && gameState.upgrades.laser > 0 && this.laserCooldown === 0) {
+                    const worldMouseX = mouse.x * (VIRTUAL_WIDTH / canvas.width) + camera.x;
+                    const worldMouseY = mouse.y * (VIRTUAL_HEIGHT / canvas.height) + camera.y;
+                    const fireAngle = Math.atan2(worldMouseY - this.y, worldMouseX - this.x);
+                    projectiles.fire(this.x, this.y, fireAngle, 12, true, true);
+                    sounds.playLaser();
+                    this.laserCooldown = this.maxLaserCooldown;
+                }
+
+                this.updateHudBars();
+            }
+            updateHud() {
+                document.getElementById('goldDisplay').innerText = `🪙 ${gameState.gold} Gold`;
+                document.getElementById('playerHpText').innerText = `${Math.max(0, this.hp)} / ${this.maxHp}`;
+                document.getElementById('playerHpBar').style.width = `${(Math.max(0, this.hp)/this.maxHp)*100}%`;
+            }
+            updateHudBars() {
+                document.getElementById('reloadBar').style.width = `${((this.maxReloadCooldown - this.reloadCooldown)/this.maxReloadCooldown)*100}%`;
+                document.getElementById('laserBar').style.width = `${((this.maxLaserCooldown - this.laserCooldown)/this.maxLaserCooldown)*100}%`;
+                document.getElementById('boostBar').style.width = `${this.boostTimer === 0 ? 100 : ((180 - this.boostTimer)/180)*100}%`;
+            }
+            draw(ctx) { this.drawPixelShip(ctx, '#8b5a2b', '#f8fafc', '#000000'); }
+        }
+
+        // --- ENEMY SHIP & AI SEPARATION / OBSTACLE AVOIDANCE ---
+        class EnemyShip extends Ship {
+            constructor(x, y, isLarge = false) {
+                super(x, y, false, isLarge ? 'large' : 'small');
+                this.isLarge = isLarge;
+                this.maxHp = isLarge ? 150 : 75;
+                this.hp = this.maxHp;
+                this.radius = isLarge ? 28 : 18;
+                this.fireTimer = 0;
+            }
+            update(player, allEnemies) {
+                if (!this.isAlive) return;
+                const dist = Math.hypot(player.x - this.x, player.y - this.y);
+                const targetAngle = Math.atan2(player.y - this.y, player.x - this.x);
+
+                // AI Obstacle Avoidance for Islands
+                let avoidX = 0, avoidY = 0;
+                for (const island of worldObjects.islands) {
+                    const idist = Math.hypot(this.x - island.x, this.y - island.y);
+                    if (idist < island.radius + 100) {
+                        avoidX += (this.x - island.x) / idist * (island.radius + 100 - idist);
+                        avoidY += (this.y - island.y) / idist * (island.radius + 100 - idist);
+                    }
+                }
+
+                // AI Separation from other enemies
+                let sepX = 0, sepY = 0;
+                for (const other of allEnemies) {
+                    if (other !== this && other.isAlive) {
+                        const odx = this.x - other.x;
+                        const ody = this.y - other.y;
+                        const odist = Math.hypot(odx, ody);
+                        if (odist < 80 && odist > 0) {
+                            sepX += (odx / odist) * (80 - odist);
+                            sepY += (ody / odist) * (80 - odist);
+                        }
+                    }
+                }
+
+                const adjustedTargetAngle = Math.atan2((player.y - this.y) + sepY * 0.5 + avoidY * 1.5, (player.x - this.x) + sepX * 0.5 + avoidX * 1.5);
+                let diff = adjustedTargetAngle - this.angle;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                if (Math.abs(diff) > 0.05) this.angle += Math.sign(diff) * 0.03;
+
+                this.speed = dist > 220 ? 1.8 : 0.7;
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed;
+
+                // Strict Island Collision for Enemies
+                resolveIslandCollisions(this);
+
+                this.fireTimer++;
+                if (this.fireTimer >= 100 && dist < 350) {
+                    const muzzleX = this.x + Math.cos(this.angle) * 20;
+                    const muzzleY = this.y + Math.sin(this.angle) * 20;
+                    projectiles.fire(muzzleX, muzzleY, this.angle, 7, false, false, this.isLarge);
+                    this.recoilOffset = 2.5;
+                    sounds.playCannon(false);
+                    this.fireTimer = 0;
+                }
+            }
+            draw(ctx) {
+                if (!this.isAlive) return;
+                this.drawPixelShip(ctx, this.isLarge ? '#581c87' : '#4a1515', '#991b1b', '#ef4444');
+            }
+        }
+
+        class Boss {
+            constructor(type, x, y) {
+                this.type = type;
+                this.x = x; this.y = y;
+                this.radius = type === 'carrier' ? 45 : 35;
+                this.maxHp = type === 'carrier' ? 650 : 1200;
+                this.hp = this.maxHp;
+                this.isAlive = true;
+                this.angle = 0;
+                this.fireTimer = 0;
+                this.recoilOffset = 0;
+                this.flashTimer = 0;
+                this.torpedoCooldown = 0;
+                this.maxTorpedoCooldown = 900;
+                this.phase = 1; // 1: Phase 1, 2: Transition, 3: Phase 2 True Form
+                this.transitionTimer = 0;
+                this.torpedoes = [];
+                this.piranhas = [];
+                this.torpedoFish = [];
+                this.summonTimer = 0;
+                this.laserActiveTimer = 0;
+                this.laserCooldown = 0;
+                this.torpedoFishCooldown = 0;
+                this.segments = [];
+                if (type === 'leviathan') {
+                    for (let i = 0; i < 8; i++) {
+                        this.segments.push({ x: x - i * 18, y: y });
+                    }
+                }
+            }
+            update(player) {
+                if (!this.isAlive) return;
+                const dist = Math.hypot(player.x - this.x, player.y - this.y);
+                const targetAngle = Math.atan2(player.y - this.y, player.x - this.x);
+
+                if (this.type === 'carrier') {
+                    // Thousand Sunny AI & Pursuit
+                    let diff = targetAngle - this.angle;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    if (Math.abs(diff) > 0.03) this.angle += Math.sign(diff) * 0.025;
+
+                    const speed = dist > 250 ? 1.4 : 0.6;
+                    this.x += Math.cos(this.angle) * speed;
+                    this.y += Math.sin(this.angle) * speed;
+                    resolveIslandCollisions(this);
+
+                    this.fireTimer++;
+                    if (this.fireTimer >= 90 && dist < 480) {
+                        // Heavy multi-cannon salvo from Thousand Sunny's port/starboard & bow batteries
+                        const aimAngle = Math.atan2(player.y - this.y, player.x - this.x);
+                        const barrelOffsets = [
+                            { fwd: 28, side: -14 },
+                            { fwd: 28, side: 14 },
+                            { fwd: 6, side: -18 },
+                            { fwd: 6, side: 18 }
+                        ];
+                        for (const off of barrelOffsets) {
+                            const bx = this.x + Math.cos(this.angle) * off.fwd - Math.sin(this.angle) * off.side;
+                            const by = this.y + Math.sin(this.angle) * off.fwd + Math.cos(this.angle) * off.side;
+                            const spread = aimAngle + (Math.random() - 0.5) * 0.14;
+                            projectiles.fire(bx, by, spread, 7.5, false, false, true);
+                        }
+                        this.recoilOffset = 5.0;
+                        sounds.playCannon(true);
+                        this.fireTimer = 0;
+                    }
+
+                    // 15 seconds cooldown for torpedo launch
+                    if (this.torpedoCooldown > 0) {
+                        this.torpedoCooldown--;
+                    } else if (this.torpedoes.length === 0) {
+                        // Launch exactly one torpedo per cooldown cycle
+                        this.torpedoes.push({
+                            x: this.x + Math.cos(this.angle) * 35,
+                            y: this.y + Math.sin(this.angle) * 35,
+                            angle: this.angle,
+                            speed: 4.0,
+                            life: 300,
+                            hp: 100,
+                            maxHp: 100,
+                            radius: 10,
+                            flashTimer: 0,
+                            spawnDelay: 30
+                        });
+                        sounds.playCannon();
+                        this.torpedoCooldown = this.maxTorpedoCooldown;
+                    }
+
+                    // Update HUD Cooldown Display
+                    const cdSec = (this.torpedoCooldown / 60).toFixed(1);
+                    document.getElementById('torpedoCdContainer').classList.remove('hidden');
+                    document.getElementById('torpedoCdText').innerText = this.torpedoCooldown > 0 ? `${cdSec}s` : 'READY';
+
+                    // Update Torpedoes
+                    for (let i = this.torpedoes.length - 1; i >= 0; i--) {
+                        const torp = this.torpedoes[i];
+                        if (torp.spawnDelay > 0) torp.spawnDelay--;
+                        if (torp.flashTimer > 0) torp.flashTimer--;
+
+                        const pAngle = Math.atan2(player.y - torp.y, player.x - torp.x);
+                        let tDiff = pAngle - torp.angle;
+                        while (tDiff < -Math.PI) tDiff += Math.PI * 2;
+                        while (tDiff > Math.PI) tDiff -= Math.PI * 2;
+                        torp.angle += Math.sign(tDiff) * 0.04;
+
+                        torp.x += Math.cos(torp.angle) * torp.speed;
+                        torp.y += Math.sin(torp.angle) * torp.speed;
+                        torp.life--;
+
+                        particles.addSplash(torp.x, torp.y);
+
+                        // Torpedo collision with islands, player, and boss
+                        let torpHit = false;
+                        for (const island of worldObjects.islands) {
+                            if (Math.hypot(torp.x - island.x, torp.y - island.y) < island.radius + 6) { torpHit = true; break; }
+                        }
+                        for (const rock of worldObjects.rocks) {
+                            if (Math.hypot(torp.x - rock.x, torp.y - rock.y) < rock.radius) { torpHit = true; break; }
+                        }
+                        if (Math.hypot(torp.x - player.x, torp.y - player.y) < player.radius + 6 && player.isAlive) {
+                            player.hp -= 35;
+                            particles.addExplosion(torp.x, torp.y);
+                            sounds.playExplosion();
+                            player.updateHud();
+                            if (player.hp <= 0) { player.isAlive = false; triggerGameOver(); }
+                            torpHit = true;
+                        }
+                        if (torp.spawnDelay === 0 && Math.hypot(torp.x - this.x, torp.y - this.y) < this.radius + 8) {
+                            this.hp -= 40;
+                            particles.addExplosion(torp.x, torp.y);
+                            particles.addFloatingText(this.x, this.y - 20, '-40 (Self)', '#ff4d4d');
+                            sounds.playExplosion();
+                            torpHit = true;
+                        }
+
+                        if (torpHit || torp.life <= 0 || torp.hp <= 0) {
+                            particles.addExplosion(torp.x, torp.y);
+                            this.torpedoes.splice(i, 1);
+                        }
+                    }
+
+                } else if (this.type === 'leviathan') {
+                    // Phase transition check
+                    if (this.hp <= 0 && this.phase === 1) {
+                        this.phase = 2; // Transition state
+                        this.transitionTimer = 120; // 2 seconds transition
+                        this.hp = 0;
+                        particles.addExplosion(this.x, this.y);
+                        sounds.playExplosion();
+                        return;
+                    }
+
+                    if (this.phase === 2) {
+                        this.transitionTimer--;
+                        if (this.transitionTimer <= 0) {
+                            this.phase = 3; // Phase 2 True Form
+                            this.maxHp = 1500;
+                            this.hp = this.maxHp;
+                            sounds.playBossRoar();
+                            sounds.setTrack('LEVIATHAN_PHASE_2');
+                            particles.addFloatingText(this.x, this.y - 30, 'LEVIATHAN — TRUE FORM AWAKENED!', '#ef4444');
+                        }
+                        return;
+                    }
+
+                    // Serpentine Movement & Chase
+                    let diff = targetAngle - this.angle;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    this.angle += Math.sign(diff) * (this.phase === 3 ? 0.045 : 0.035);
+
+                    const speed = this.phase === 3 ? 2.1 : 1.6;
+                    this.x += Math.cos(this.angle) * speed;
+                    this.y += Math.sin(this.angle) * speed;
+                    resolveIslandCollisions(this);
+
+                    // Update Segments
+                    let leadX = this.x, leadY = this.y;
+                    for (let seg of this.segments) {
+                        const sdx = leadX - seg.x;
+                        const sdy = leadY - seg.y;
+                        const sdist = Math.hypot(sdx, sdy);
+                        if (sdist > 16) {
+                            seg.x = leadX - (sdx / sdist) * 16;
+                            seg.y = leadY - (sdy / sdist) * 16;
+                        }
+                        leadX = seg.x; leadY = seg.y;
+                    }
+
+                    if (this.phase === 1) {
+                        // Phase 1 abilities
+                        this.fireTimer++;
+                        if (this.fireTimer >= 90) {
+                            projectiles.fire(this.x, this.y, this.angle, 9, false, true);
+                            sounds.playCannon();
+                            this.fireTimer = 0;
+                        }
+                    } else if (this.phase === 3) {
+                        // Phase 2 True Form abilities
+                        if (this.laserCooldown > 0) this.laserCooldown--;
+                        if (this.torpedoFishCooldown > 0) this.torpedoFishCooldown--;
+
+                        // Devastation Laser (Continuous Beam)
+                        if (this.laserActiveTimer > 0) {
+                            this.laserActiveTimer--;
+                            const beamAngle = this.angle;
+                            const bx = this.x + Math.cos(beamAngle) * 20;
+                            const by = this.y + Math.sin(beamAngle) * 20;
+                            // Check continuous beam collision with player along ray
+                            const pDist = Math.hypot(player.x - bx, player.y - by);
+                            const pAngle = Math.atan2(player.y - by, player.x - bx);
+                            let angleDiff = Math.abs(pAngle - beamAngle);
+                            if (angleDiff < 0.2 && pDist < 500 && player.isAlive) {
+                                player.hp -= 0.3; // ~18 HP per second
+                                player.updateHud();
+                                if (player.hp <= 0) { player.isAlive = false; triggerGameOver(); }
+                            }
+                        } else if (this.laserCooldown === 0 && dist < 400 && Math.random() < 0.02) {
+                            this.laserActiveTimer = 90; // 1.5 seconds beam
+                            this.laserCooldown = 300;
+                            sounds.playLaser();
+                        } else {
+                            this.fireTimer++;
+                            if (this.fireTimer >= 70) {
+                                projectiles.fire(this.x, this.y, this.angle, 10, false, true);
+                                sounds.playCannon();
+                                this.fireTimer = 0;
+                            }
+                        }
+
+                        // Abyssal Torpedo Fish launch
+                        if (this.torpedoFishCooldown === 0 && dist < 450 && Math.random() < 0.015) {
+                            this.torpedoFishCooldown = 400;
+                            for (let tf = 0; tf < 2; tf++) {
+                                this.torpedoFish.push({
+                                    x: this.x + Math.cos(this.angle) * 30,
+                                    y: this.y + Math.sin(this.angle) * 30,
+                                    angle: this.angle + (tf === 0 ? -0.35 : 0.35),
+                                    speed: 3.8,
+                                    hp: 60,
+                                    radius: 9,
+                                    life: 280
+                                });
+                            }
+                            particles.addFloatingText(this.x, this.y - 25, 'ABYSSAL TORPEDO FISH!', '#ef4444');
+                        }
+                    }
+
+                    // Summon 5 Giant Piranhas every 10 seconds (600 frames)
+                    this.summonTimer++;
+                    if (this.summonTimer >= 600) {
+                        this.summonTimer = 0;
+                        for (let p = 0; p < 5; p++) {
+                            const pAng = (Math.PI * 2 / 5) * p;
+                            this.piranhas.push({
+                                x: this.x + Math.cos(pAng) * 65,
+                                y: this.y + Math.sin(pAng) * 65,
+                                angle: pAng,
+                                speed: 2.3,
+                                hp: 45,
+                                radius: 8
+                            });
+                        }
+                        particles.addFloatingText(this.x, this.y - 25, '5 GIANT PIRANHAS SUMMONED!', '#38bdf8');
+                    }
+
+                    // Update Giant Piranhas
+                    for (let i = this.piranhas.length - 1; i >= 0; i--) {
+                        const pir = this.piranhas[i];
+                        const pAng = Math.atan2(player.y - pir.y, player.x - pir.x);
+                        pir.angle = pAng;
+                        pir.x += Math.cos(pir.angle) * pir.speed;
+                        pir.y += Math.sin(pir.angle) * pir.speed;
+
+                        if (player.isAlive && Math.hypot(pir.x - player.x, pir.y - player.y) < player.radius + pir.radius) {
+                            player.hp -= 12;
+                            particles.addSplash(pir.x, pir.y);
+                            player.updateHud();
+                            if (player.hp <= 0) { player.isAlive = false; triggerGameOver(); }
+                            this.piranhas.splice(i, 1);
+                            continue;
+                        }
+                        // Check player projectile hits on piranhas
+                        for (let j = projectiles.projectiles.length - 1; j >= 0; j--) {
+                            const proj = projectiles.projectiles[j];
+                            if (proj.isPlayer && Math.hypot(proj.x - pir.x, proj.y - pir.y) < pir.radius + 6) {
+                                pir.hp -= proj.isLaser ? 60 : (25 + gameState.upgrades.damage * 10);
+                                projectiles.projectiles.splice(j, 1);
+                                break;
+                            }
+                        }
+                        if (pir.hp <= 0) {
+                            particles.addSplash(pir.x, pir.y);
+                            this.piranhas.splice(i, 1);
+                        }
+                    }
+
+                    // Update Abyssal Torpedo Fish
+                    for (let i = this.torpedoFish.length - 1; i >= 0; i--) {
+                        const tf = this.torpedoFish[i];
+                        const targetA = Math.atan2(player.y - tf.y, player.x - tf.x);
+                        let diffA = targetA - tf.angle;
+                        while (diffA < -Math.PI) diffA += Math.PI * 2;
+                        while (diffA > Math.PI) diffA -= Math.PI * 2;
+                        tf.angle += Math.sign(diffA) * 0.045;
+                        tf.x += Math.cos(tf.angle) * tf.speed;
+                        tf.y += Math.sin(tf.angle) * tf.speed;
+                        tf.life--;
+
+                        if (player.isAlive && Math.hypot(tf.x - player.x, tf.y - player.y) < player.radius + tf.radius) {
+                            player.hp -= 30;
+                            particles.addExplosion(tf.x, tf.y);
+                            sounds.playExplosion();
+                            player.updateHud();
+                            if (player.hp <= 0) { player.isAlive = false; triggerGameOver(); }
+                            this.torpedoFish.splice(i, 1);
+                            continue;
+                        }
+                        for (let j = projectiles.projectiles.length - 1; j >= 0; j--) {
+                            const proj = projectiles.projectiles[j];
+                            if (proj.isPlayer && Math.hypot(proj.x - tf.x, proj.y - tf.y) < tf.radius + 6) {
+                                tf.hp -= proj.isLaser ? 100 : (25 + gameState.upgrades.damage * 10);
+                                projectiles.projectiles.splice(j, 1);
+                                break;
+                            }
+                        }
+                        if (tf.hp <= 0 || tf.life <= 0) {
+                            particles.addSplash(tf.x, tf.y);
+                            this.torpedoFish.splice(i, 1);
+                        }
+                    }
+                }
+            }
+            draw(ctx) {
+                if (!this.isAlive && this.phase !== 2) return;
+                if (this.recoilOffset > 0) this.recoilOffset = Math.max(0, this.recoilOffset - 0.3);
+                if (this.flashTimer > 0) this.flashTimer--;
+
+                if (this.type === 'carrier') {
+                    // Thousand Sunny Detailed Pixel-Art Warship
+                    ctx.save();
+                    ctx.translate(
+                        Math.floor(this.x - camera.x - Math.cos(this.angle) * this.recoilOffset),
+                        Math.floor(this.y - camera.y - Math.sin(this.angle) * this.recoilOffset)
+                    );
+                    ctx.rotate(this.angle);
+
+                    // Massive Wooden Hull
+                    ctx.fillStyle = this.flashTimer > 0 ? '#ffffff' : '#78350f';
+                    ctx.beginPath();
+                    ctx.moveTo(48, 0); ctx.lineTo(32, -22); ctx.lineTo(-42, -20); ctx.lineTo(-46, 0); ctx.lineTo(-42, 20); ctx.lineTo(32, 22);
+                    ctx.closePath(); ctx.fill();
+                    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
+
+                    // Heavy Broadside Cannon Barrels
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(18, -25, 6, 4);
+                    ctx.fillRect(-4, -25, 6, 4);
+                    ctx.fillRect(-24, -24, 6, 4);
+                    ctx.fillRect(18, 21, 6, 4);
+                    ctx.fillRect(-4, 21, 6, 4);
+                    ctx.fillRect(-24, 20, 6, 4);
+
+                    // Deck & Sails
+                    ctx.fillStyle = this.flashTimer > 0 ? '#fef08a' : '#b45309';
+                    ctx.fillRect(-32, -14, 60, 28);
+                    ctx.fillStyle = '#fef3c7';
+                    ctx.fillRect(-14, -18, 14, 36);
+                    ctx.fillRect(10, -16, 12, 32);
+
+                    // Lion Figurehead at Bow
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.beginPath(); ctx.arc(46, 0, 8, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+
+                    // Draw Homing Torpedoes & Mini HP Bars
+                    for (const torp of this.torpedoes) {
+                        ctx.save();
+                        ctx.translate(Math.floor(torp.x - camera.x), Math.floor(torp.y - camera.y));
+                        ctx.rotate(torp.angle);
+                        ctx.fillStyle = torp.flashTimer > 0 ? '#ffffff' : '#475569';
+                        ctx.fillRect(-10, -3, 20, 6);
+                        ctx.fillStyle = '#ef4444';
+                        ctx.fillRect(6, -3, 4, 6);
+                        ctx.restore();
+
+                        if (torp.hp < torp.maxHp) {
+                            const bx = Math.floor(torp.x - camera.x - 12);
+                            const by = Math.floor(torp.y - camera.y - 12);
+                            ctx.fillStyle = '#0f172a';
+                            ctx.fillRect(bx, by, 24, 4);
+                            ctx.fillStyle = '#ef4444';
+                            ctx.fillRect(bx, by, Math.floor(24 * (torp.hp / torp.maxHp)), 4);
+                        }
+                    }
+                } else if (this.type === 'leviathan') {
+                    const isPhase2 = this.phase === 3;
+                    // Draw Serpentine Body Segments
+                    for (let i = this.segments.length - 1; i >= 0; i--) {
+                        const seg = this.segments[i];
+                        const rad = Math.max(8, 22 - i * 1.6);
+                        ctx.fillStyle = isPhase2 ? '#1e1b4b' : '#0f172a';
+                        ctx.beginPath();
+                        ctx.arc(Math.floor(seg.x - camera.x), Math.floor(seg.y - camera.y), rad, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.strokeStyle = isPhase2 ? '#ef4444' : '#38bdf8';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+
+                    // Draw Leviathan Head
+                    ctx.save();
+                    ctx.translate(Math.floor(this.x - camera.x), Math.floor(this.y - camera.y));
+                    ctx.rotate(this.angle);
+                    ctx.fillStyle = isPhase2 ? '#31102f' : '#1e293b';
+                    ctx.beginPath();
+                    ctx.moveTo(32, 0); ctx.lineTo(10, -20); ctx.lineTo(-18, -16); ctx.lineTo(-18, 16); ctx.lineTo(10, 20);
+                    ctx.closePath(); ctx.fill();
+                    ctx.strokeStyle = isPhase2 ? '#f43f5e' : '#0ea5e9';
+                    ctx.lineWidth = 2.5; ctx.stroke();
+
+                    // Glowing Eyes
+                    ctx.fillStyle = isPhase2 ? '#ef4444' : '#38bdf8';
+                    ctx.fillRect(10, -10, 6, 4);
+                    ctx.fillRect(10, 6, 6, 4);
+                    ctx.restore();
+
+                    // Draw Devastation Laser Beam (Phase 2)
+                    if (this.laserActiveTimer > 0) {
+                        ctx.save();
+                        ctx.translate(Math.floor(this.x - camera.x), Math.floor(this.y - camera.y));
+                        ctx.rotate(this.angle);
+                        ctx.fillStyle = 'rgba(14, 165, 233, 0.45)';
+                        ctx.fillRect(24, -12, 500, 24);
+                        ctx.fillStyle = '#e0f2fe';
+                        ctx.fillRect(24, -5, 500, 10);
+                        ctx.restore();
+                    }
+
+                    // Draw Giant Piranhas
+                    for (const pir of this.piranhas) {
+                        ctx.save();
+                        ctx.translate(Math.floor(pir.x - camera.x), Math.floor(pir.y - camera.y));
+                        ctx.rotate(pir.angle);
+                        ctx.fillStyle = '#0284c7';
+                        ctx.beginPath(); ctx.ellipse(0, 0, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#ef4444';
+                        ctx.fillRect(4, -2, 2, 2);
+                        ctx.restore();
+                    }
+
+                    // Draw Abyssal Torpedo Fish
+                    for (const tf of this.torpedoFish) {
+                        ctx.save();
+                        ctx.translate(Math.floor(tf.x - camera.x), Math.floor(tf.y - camera.y));
+                        ctx.rotate(tf.angle);
+                        ctx.fillStyle = '#4c0519';
+                        ctx.beginPath(); ctx.ellipse(0, 0, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            }
+        }
+
+        // --- CINEMATIC ENDING SYSTEM ---
+        const cinematicState = {
+            active: false,
+            scene: 0,
+            timer: 0,
+            chestOpenProgress: 0,
+            treasureIsland: { x: 2000, y: 1200, radius: 220 }
+        };
+
+        function startEndingCinematic() {
+            cinematicState.active = true;
+            cinematicState.scene = 1;
+            cinematicState.timer = 0;
+            cinematicState.chestOpenProgress = 0;
+            projectiles.projectiles = [];
+            if (boss) {
+                boss.piranhas = [];
+                boss.torpedoFish = [];
+                boss.laserActiveTimer = 0;
+            }
+            document.getElementById('gameHud').classList.add('hidden');
+            document.getElementById('bossHudContainer').classList.add('hidden');
+            document.getElementById('cinematicOverlay').classList.remove('hidden');
+            sounds.playBossRoar();
+            sounds.setTrack('ENDING');
+        }
+
+        function updateAndDrawCinematic(ctx) {
+            cinematicState.timer++;
+            const mainText = document.getElementById('cinematicMainText');
+            const subText = document.getElementById('cinematicSubText');
+
+            // Render ocean base
+            oceanSystem.waveTimer += 0.04;
+            oceanSystem.draw(ctx, '#06182c');
+
+            if (cinematicState.scene === 1) {
+                // SCENE 1: THE FALL OF LEVIATHAN
+                mainText.innerText = 'THE LEVIATHAN HAS FALLEN.';
+                subText.innerText = 'The ancient terror sinks beneath the calmed abyss...';
+                if (boss) {
+                    boss.y += 0.35;
+                    for (let seg of boss.segments) seg.y += 0.35;
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, 1 - cinematicState.timer / 240);
+                    boss.draw(ctx);
+                    ctx.restore();
+                    if (cinematicState.timer % 12 === 0) particles.addSplash(boss.x + (Math.random() - 0.5) * 60, boss.y);
+                }
+                player.draw(ctx);
+                camera.update(player);
+                if (cinematicState.timer >= 240) {
+                    cinematicState.scene = 2;
+                    cinematicState.timer = 0;
+                }
+            } else if (cinematicState.scene === 2) {
+                // SCENE 2: THE MYSTERIOUS LIGHT
+                mainText.innerText = 'BEYOND THE ABYSS...';
+                subText.innerText = 'A NEW ADVENTURE AWAITS.';
+                const ti = cinematicState.treasureIsland;
+                const glowRadius = 80 + Math.sin(cinematicState.timer * 0.08) * 15;
+                const grad = ctx.createRadialGradient(ti.x - camera.x, ti.y - camera.y, 10, ti.x - camera.x, ti.y - camera.y, glowRadius * 2);
+                grad.addColorStop(0, 'rgba(253, 224, 71, 0.85)');
+                grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+
+                // Steer player ship smoothly toward Treasure Island
+                const targetAngle = Math.atan2(ti.y - player.y, ti.x - player.x);
+                player.angle = targetAngle;
+                player.x += Math.cos(player.angle) * 2.2;
+                player.y += Math.sin(player.angle) * 2.2;
+                player.draw(ctx);
+                camera.update(player);
+
+                if (cinematicState.timer >= 240) {
+                    cinematicState.scene = 3;
+                    cinematicState.timer = 0;
+                }
+            } else if (cinematicState.scene === 3 || cinematicState.scene === 4) {
+                // SCENE 3 & 4: TREASURE ISLAND REVEALED & CHEST DISCOVERY
+                const ti = cinematicState.treasureIsland;
+                const rx = ti.x - camera.x;
+                const ry = ti.y - camera.y;
+
+                // Golden Beach & Tropical Island
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath(); ctx.arc(rx, ry, ti.radius + 18, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#15803d';
+                ctx.beginPath(); ctx.arc(rx, ry, ti.radius, 0, Math.PI * 2); ctx.fill();
+
+                // Palm Trees & Ancient Ruins
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(rx - 60, ry - 40, 12, 30);
+                ctx.fillRect(rx + 50, ry - 20, 12, 30);
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath(); ctx.arc(rx - 54, ry - 44, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(rx + 56, ry - 24, 16, 0, Math.PI * 2); ctx.fill();
+
+                // Wooden Dock
+                ctx.fillStyle = '#92400e';
+                ctx.fillRect(rx - 15, ry + ti.radius - 10, 30, 45);
+
+                // Ancient Treasure Chest
+                ctx.fillStyle = '#b45309';
+                ctx.fillRect(rx - 14, ry - 10, 28, 20);
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(rx - 14, ry - 10, 28, 20);
+
+                if (cinematicState.scene === 3) {
+                    mainText.innerText = 'TREASURE ISLAND REVEALED';
+                    subText.innerText = 'Sailing toward the legendary shore...';
+                    const distToDock = Math.hypot(ti.x - player.x, (ti.y + ti.radius + 45) - player.y);
+                    if (distToDock > 15) {
+                        player.angle = Math.atan2((ti.y + ti.radius + 45) - player.y, ti.x - player.x);
+                        player.x += Math.cos(player.angle) * 2.0;
+                        player.y += Math.sin(player.angle) * 2.0;
+                    }
+                    player.draw(ctx);
+                    camera.update(player);
+                    if (cinematicState.timer >= 240) {
+                        cinematicState.scene = 4;
+                        cinematicState.timer = 0;
+                        sounds.playUiClick();
+                    }
+                } else {
+                    mainText.innerText = 'THE LEGENDARY TREASURE HAS BEEN FOUND!';
+                    subText.innerText = 'Glory and fortune belong to the Pirate King!';
+                    player.draw(ctx);
+                    // Golden rays emerging from chest
+                    ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+                    ctx.beginPath();
+                    ctx.moveTo(rx, ry);
+                    ctx.lineTo(rx - 45, ry - 90);
+                    ctx.lineTo(rx + 45, ry - 90);
+                    ctx.closePath();
+                    ctx.fill();
+                    if (cinematicState.timer % 5 === 0) {
+                        particles.addFloatingText(ti.x + (Math.random() - 0.5) * 40, ti.y - 10, '✨', '#fef08a');
+                    }
+                    if (cinematicState.timer >= 240) {
+                        cinematicState.active = false;
+                        document.getElementById('cinematicOverlay').classList.add('hidden');
+                        showFinalVictoryScreen();
+                    }
+                }
+            }
+            particles.update();
+            particles.draw(ctx);
+        }
+
+        function showFinalVictoryScreen() {
+            document.getElementById('finalTotalGold').innerText = `🪙 ${gameState.gold}`;
+            document.getElementById('finalTotalEnemies').innerText = gameState.totalEnemiesDefeated;
+            const totalUpgrades = Object.values(gameState.upgrades).reduce((a, b) => a + b, 0);
+            document.getElementById('detailedStatsText').innerHTML = `
+                <div>• Campaign Status: 100% Conquered</div>
+                <div>• Ship Upgrades Installed: ${totalUpgrades} / 28</div>
+                <div>• Total Plundered Gold: ${gameState.gold} Coins</div>
+                <div>• Naval Vessels & Sea Monsters Slain: ${gameState.totalEnemiesDefeated}</div>
+            `;
+            document.getElementById('campaignCompleteScreen').classList.remove('hidden');
+        }
+
+        function toggleDetailedStats() {
+            sounds.playUiClick();
+            document.getElementById('statsModalBox').classList.toggle('hidden');
+        }
+        window.toggleDetailedStats = toggleDetailedStats;
+
+        function returnFromEndingToMenu() {
+            sounds.playUiClick();
+            document.getElementById('campaignCompleteScreen').classList.add('hidden');
+            document.getElementById('gameCanvas').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            sounds.setTrack('MAIN_MENU');
+        }
+        window.returnFromEndingToMenu = returnFromEndingToMenu;
+
+        function confirmNewExpedition() {
+            sounds.playUiClick();
+            document.getElementById('newExpConfirmBox').classList.remove('hidden');
+        }
+        window.confirmNewExpedition = confirmNewExpedition;
+
+        function executeNewExpedition() {
+            sounds.playUiClick();
+            document.getElementById('newExpConfirmBox').classList.add('hidden');
+            document.getElementById('campaignCompleteScreen').classList.add('hidden');
+            gameState.currentLevel = 1;
+            gameState.maxUnlockedLevel = 1;
+            saveGame();
+            initLevel(1);
+        }
+        window.executeNewExpedition = executeNewExpedition;
+
+        // --- LEVEL MANAGER & RUNTIME ---
+        let player = null;
+        let enemies = [];
+        let boss = null;
+        let levelEnemiesDefeated = 0;
+        let totalLevelEnemies = 0;
+        let levelCompletedTriggered = false;
+        let cameFromLevelComplete = false;
+
+        function startNewGame() {
+            sounds.init();
+            sounds.playUiClick();
+            gameState.currentLevel = 1;
+            gameState.maxUnlockedLevel = Math.max(gameState.maxUnlockedLevel, 1);
+            saveGame();
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('gameCanvas').classList.remove('hidden');
+            initLevel(1);
+        }
+        window.startNewGame = startNewGame;
+
+        function continueGame() {
+            sounds.init();
+            sounds.playUiClick();
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('gameCanvas').classList.remove('hidden');
+            initLevel(gameState.currentLevel || 1);
+        }
+        window.continueGame = continueGame;
+
+        function openLevelSelect() {
+            sounds.init();
+            sounds.playUiClick();
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('levelSelectScreen').classList.remove('hidden');
+            renderLevelList();
+        }
+        window.openLevelSelect = openLevelSelect;
+
+        function closeLevelSelect() {
+            sounds.playUiClick();
+            document.getElementById('levelSelectScreen').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            sounds.setTrack('MAIN_MENU');
+        }
+        window.closeLevelSelect = closeLevelSelect;
+
+        function openShop() {
+            sounds.init();
+            sounds.playUiClick();
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('levelSelectScreen').classList.add('hidden');
+            document.getElementById('shopScreen').classList.remove('hidden');
+            renderShopUI();
+        }
+        window.openShop = openShop;
+
+        function closeShop() {
+            sounds.playUiClick();
+            document.getElementById('shopScreen').classList.add('hidden');
+            if (cameFromLevelComplete) {
+                cameFromLevelComplete = false;
+                document.getElementById('levelSelectScreen').classList.remove('hidden');
+                renderLevelList();
+            } else {
+                document.getElementById('mainMenu').classList.remove('hidden');
+                sounds.setTrack('MAIN_MENU');
+            }
+        }
+        window.closeShop = closeShop;
+
+        function openSettings() {
+            sounds.init();
+            sounds.playUiClick();
+            document.getElementById('masterVol').value = gameState.audioSettings.master;
+            document.getElementById('musicVol').value = gameState.audioSettings.music;
+            document.getElementById('soundVol').value = gameState.audioSettings.sfx;
+            document.getElementById('muteAllBtn').innerText = gameState.audioSettings.muted ? 'ON (MUTED)' : 'OFF';
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('settingsScreen').classList.remove('hidden');
+        }
+        window.openSettings = openSettings;
+
+        function closeSettings() {
+            sounds.playUiClick();
+            document.getElementById('settingsScreen').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+        }
+        window.closeSettings = closeSettings;
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {});
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+        window.toggleFullscreen = toggleFullscreen;
+
+        function renderLevelList() {
+            const list = document.getElementById('levelList');
+            list.innerHTML = '';
+            for (let lvl = 1; lvl <= 5; lvl++) {
+                const cfg = levelConfigs[lvl];
+                const unlocked = lvl <= gameState.maxUnlockedLevel;
+                const card = document.createElement('div');
+                card.className = `bg-slate-900/90 border-2 ${unlocked ? 'border-amber-600/80 cursor-pointer hover:border-amber-400' : 'border-slate-800 opacity-50'} rounded p-4 flex flex-col justify-between transition`;
+                card.innerHTML = `
+                    <div>
+                        <div class="text-[10px] font-bold text-amber-400 mb-1">LEVEL ${lvl}</div>
+                        <div class="text-[9px] text-white mb-2">${cfg.name}</div>
+                        <div class="text-[8px] text-slate-300 space-y-1">
+                            <div>Enemies: ${cfg.smallShips + cfg.largeShips}</div>
+                            <div>Boss: ${cfg.boss ? cfg.boss.toUpperCase() : 'None'}</div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button ${unlocked ? '' : 'disabled'} onclick="window.selectAndStartLevel(${lvl})" class="w-full py-2 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded text-[8px] ${unlocked ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}">${unlocked ? 'SELECT LEVEL' : 'LOCKED'}</button>
+                    </div>
+                `;
+                list.appendChild(card);
+            }
+        }
+        window.renderLevelList = renderLevelList;
+
+        function selectAndStartLevel(lvl) {
+            sounds.init();
+            gameState.currentLevel = lvl;
+            document.getElementById('levelSelectScreen').classList.add('hidden');
+            document.getElementById('gameCanvas').classList.remove('hidden');
+            initLevel(lvl);
+        }
+        window.selectAndStartLevel = selectAndStartLevel;
+
+        function renderShopUI() {
+            document.getElementById('shopGold').innerText = `🪙 ${gameState.gold} Gold`;
+            const list = document.getElementById('upgradeList');
+            list.innerHTML = '';
+            for (const up of upgradeShopData) {
+                const currentLvl = gameState.upgrades[up.id] || 0;
+                const price = Math.floor(up.basePrice * Math.pow(up.priceMult, currentLvl));
+                const isMax = currentLvl >= up.maxLevel;
+                const item = document.createElement('div');
+                item.className = 'bg-slate-900 border border-slate-700 p-3 rounded flex justify-between items-center text-[9px]';
+                item.innerHTML = `
+                    <div>
+                        <div class="font-bold text-amber-300">${up.name} (Lvl ${currentLvl}/${up.maxLevel})</div>
+                        <div class="text-slate-400 text-[8px] mt-0.5">${up.desc}</div>
+                    </div>
+                    <div>
+                        <button ${isMax || gameState.gold < price ? 'disabled' : ''} onclick="window.buyUpgrade('${up.id}')" class="px-3 py-2 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded text-[8px] ${isMax || gameState.gold < price ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}">
+                            ${isMax ? 'MAXED' : `🪙 ${price}`}
+                        </button>
+                    </div>
+                `;
+                list.appendChild(item);
+            }
+        }
+        window.renderShopUI = renderShopUI;
+
+        function buyUpgrade(id) {
+            const up = upgradeShopData.find(u => u.id === id);
+            if (!up) return;
+            const currentLvl = gameState.upgrades[id] || 0;
+            if (currentLvl >= up.maxLevel) return;
+            const price = Math.floor(up.basePrice * Math.pow(up.priceMult, currentLvl));
+            if (gameState.gold >= price) {
+                gameState.gold -= price;
+                gameState.upgrades[id] = currentLvl + 1;
+                sounds.playUiClick();
+                saveGame();
+                renderShopUI();
+            }
+        }
+        window.buyUpgrade = buyUpgrade;
+
+        function checkLevelCompletion() {
+            if (levelCompletedTriggered || cinematicState.active) return;
+            const cfg = levelConfigs[gameState.currentLevel];
+            let allDefeated = enemies.every(e => !e.isAlive);
+            if (cfg.boss) {
+                if (boss && boss.isAlive) allDefeated = false;
+            }
+            if (allDefeated && enemies.length + (cfg.boss ? 1 : 0) > 0) {
+                levelCompletedTriggered = true;
+                if (gameState.currentLevel === 5 && cfg.boss === 'leviathan') {
+                    gameState.campaignCompleted = true;
+                    saveGame();
+                    startEndingCinematic();
+                    return;
+                }
+
+                const reward = gameState.currentLevel * 200 + 100;
+                gameState.gold += reward;
+                if (gameState.currentLevel >= gameState.maxUnlockedLevel && gameState.currentLevel < 5) {
+                    gameState.maxUnlockedLevel = gameState.currentLevel + 1;
+                }
+                saveGame();
+
+                sounds.playUiClick();
+                document.getElementById('resEnemies').innerText = enemies.length + (cfg.boss ? 1 : 0);
+                document.getElementById('resGold').innerText = `🪙 ${reward}`;
+                document.getElementById('resTotalGold').innerText = `🪙 ${gameState.gold}`;
+                document.getElementById('gameHud').classList.add('hidden');
+                document.getElementById('levelCompleteScreen').classList.remove('hidden');
+            }
+        }
+
+        function openShopFromTransition() {
+            cameFromLevelComplete = true;
+            document.getElementById('levelCompleteScreen').classList.add('hidden');
+            document.getElementById('shopScreen').classList.remove('hidden');
+            renderShopUI();
+        }
+        window.openShopFromTransition = openShopFromTransition;
+
+        function nextLevel() {
+            document.getElementById('levelCompleteScreen').classList.add('hidden');
+            if (gameState.currentLevel < 5) {
+                initLevel(gameState.currentLevel + 1);
+                document.getElementById('gameHud').classList.remove('hidden');
+            } else {
+                document.getElementById('mainMenu').classList.remove('hidden');
+                document.getElementById('gameCanvas').classList.add('hidden');
+            }
+        }
+        window.nextLevel = nextLevel;
+
+        function triggerGameOver() {
+            document.getElementById('gameHud').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        function retryLevel() {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('gameHud').classList.remove('hidden');
+            initLevel(gameState.currentLevel);
+        }
+        window.retryLevel = retryLevel;
+
+        function returnToMainMenu() {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('gameCanvas').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            sounds.setTrack('MAIN_MENU');
+        }
+        window.returnToMainMenu = returnToMainMenu;
+
+        function initLevel(lvl) {
+            gameState.currentLevel = lvl;
+            const cfg = levelConfigs[lvl];
+            worldObjects = new WorldObjects(lvl);
+            oceanSystem = new OceanSystem(lvl);
+            cinematicState.active = false;
+            
+            // Safe spawn check away from islands
+            let px = 2000, py = 2000;
+            for (const island of worldObjects.islands) {
+                if (Math.hypot(px - island.x, py - island.y) < island.radius + 100) {
+                    px = island.x + island.radius + 150;
+                    py = island.y + island.radius + 150;
+                }
+            }
+            player = new PlayerShip(px, py);
+            // Ensure player HP is fully restored and synchronized with maxHP on level load
+            player.maxHp = 100 + (gameState.upgrades.armor * 30);
+            player.hp = player.maxHp;
+            player.updateHud();
+
+            enemies = [];
+            boss = null;
+            levelCompletedTriggered = false;
+            cameFromLevelComplete = false;
+
+            // Spawn enemies safely outside islands
+            for (let i = 0; i < cfg.smallShips; i++) {
+                let sx, sy, valid = false;
+                while (!valid) {
+                    sx = Math.random() * 3200 + 400;
+                    sy = Math.random() * 3200 + 400;
+                    if (Math.hypot(sx - 2000, sy - 2000) > 400) {
+                        let hitIsland = false;
+                        for (const island of worldObjects.islands) {
+                            if (Math.hypot(sx - island.x, sy - island.y) < island.radius + 80) hitIsland = true;
+                        }
+                        if (!hitIsland) valid = true;
+                    }
+                }
+                enemies.push(new EnemyShip(sx, sy, false));
+            }
+            for (let i = 0; i < cfg.largeShips; i++) {
+                let sx, sy, valid = false;
+                while (!valid) {
+                    sx = Math.random() * 3200 + 400;
+                    sy = Math.random() * 3200 + 400;
+                    if (Math.hypot(sx - 2000, sy - 2000) > 450) {
+                        let hitIsland = false;
+                        for (const island of worldObjects.islands) {
+                            if (Math.hypot(sx - island.x, sy - island.y) < island.radius + 90) hitIsland = true;
+                        }
+                        if (!hitIsland) valid = true;
+                    }
+                }
+                enemies.push(new EnemyShip(sx, sy, true));
+            }
+
+            if (cfg.boss) {
+                boss = new Boss(cfg.boss, 2000, 900);
+            }
+
+            document.getElementById('levelTitleHud').innerText = cfg.name.toUpperCase();
+            document.getElementById('gameHud').classList.remove('hidden');
+
+            // Fix Boss HUD visibility toggle when changing levels & set initial BGM
+            const bossHudContainer = document.getElementById('bossHudContainer');
+            const torpedoCdContainer = document.getElementById('torpedoCdContainer');
+            if (boss) {
+                bossHudContainer.classList.remove('hidden');
+                if (boss.type === 'carrier') {
+                    torpedoCdContainer.classList.remove('hidden');
+                    sounds.setTrack('THOUSAND_SUNNY_BOSS');
+                } else {
+                    torpedoCdContainer.classList.add('hidden');
+                    sounds.setTrack('LEVIATHAN_PHASE_1');
+                }
+            } else {
+                bossHudContainer.classList.add('hidden');
+                torpedoCdContainer.classList.add('hidden');
+                sounds.setTrack('EXPLORATION');
+            }
+            document.getElementById('hudAudioBtn').innerText = gameState.audioSettings.muted ? '🔇 OFF' : '🔊 ON';
+        }
+
+        // --- GAME LOOP & BOSS HUD UPDATES ---
+        function gameLoop() {
+            if (cinematicState.active && player) {
+                updateAndDrawCinematic(vCtx);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(virtualCanvas, 0, 0, canvas.width, canvas.height);
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
+            if (player && player.isAlive) {
+                player.update();
+                oceanSystem.update(player, enemies);
+                sounds.updateSailingAudio(player.speed, player.boostDuration > 0, true);
+
+                let nearbyEnemy = false;
+                for (const enemy of enemies) {
+                    if (enemy.isAlive) {
+                        if (Math.hypot(player.x - enemy.x, player.y - enemy.y) < 480) nearbyEnemy = true;
+                        enemy.update(player, enemies);
+                        if (enemy.hp <= 0) {
+                            enemy.isAlive = false;
+                            gameState.totalEnemiesDefeated++;
+                            particles.addExplosion(enemy.x, enemy.y);
+                            sounds.playExplosion();
+                            const reward = enemy.isLarge ? 150 : 50;
+                            gameState.gold += reward;
+                            saveGame();
+                            player.updateHud();
+                        }
+                    }
+                }
+
+                // Dynamic BGM switcher for non-boss encounters
+                if (!boss || !boss.isAlive) {
+                    sounds.setTrack(nearbyEnemy ? 'NAVAL_COMBAT' : 'EXPLORATION');
+                }
+                
+                // Resolve ship-to-ship & ship-to-boss collisions
+                resolveShipCollisions(player, enemies, boss);
+                if (boss && (boss.isAlive || boss.phase === 2)) {
+                    boss.update(player);
+                    const bossHudName = boss.type === 'carrier' ? 'THOUSAND SUNNY' : (boss.phase === 3 ? 'LEVIATHAN — TRUE FORM' : 'LEVIATHAN');
+                    document.getElementById('bossNameHud').innerText = bossHudName;
+                    document.getElementById('bossHpText').innerText = `${Math.max(0, boss.hp)} / ${boss.maxHp}`;
+                    document.getElementById('bossHpBar').style.width = `${(Math.max(0, boss.hp)/boss.maxHp)*100}%`;
+                    if (boss.type === 'carrier' && boss.hp <= 0 && boss.isAlive) {
+                        boss.isAlive = false;
+                        gameState.totalEnemiesDefeated++;
+                        particles.addExplosion(boss.x, boss.y);
+                        sounds.playExplosion();
+                        gameState.gold += 750;
+                        saveGame();
+                        player.updateHud();
+                        document.getElementById('bossHudContainer').classList.add('hidden');
+                        document.getElementById('torpedoCdContainer').classList.add('hidden');
+                    } else if (boss.type === 'leviathan' && boss.hp <= 0 && boss.phase === 3 && boss.isAlive) {
+                        boss.isAlive = false;
+                        gameState.totalEnemiesDefeated++;
+                        particles.addExplosion(boss.x, boss.y);
+                        sounds.playExplosion();
+                        if (!gameState.campaignCompleted) {
+                            gameState.gold += 2000;
+                        }
+                        saveGame();
+                        player.updateHud();
+                        document.getElementById('bossHudContainer').classList.add('hidden');
+                    }
+                }
+
+                projectiles.update(enemies, player, boss);
+                particles.update();
+                camera.update(player);
+                checkLevelCompletion();
+
+                // Render ocean and world objects
+                oceanSystem.draw(vCtx, levelConfigs[gameState.currentLevel].color);
+                worldObjects.draw(vCtx);
+                for (const enemy of enemies) if (enemy.isAlive) enemy.draw(vCtx);
+                if (boss && (boss.isAlive || boss.phase === 2 || boss.phase === 3)) boss.draw(vCtx);
+                if (player.isAlive) player.draw(vCtx);
+                projectiles.draw(vCtx);
+                particles.draw(vCtx);
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(virtualCanvas, 0, 0, canvas.width, canvas.height);
+
+                // Minimap update
+                const mw = minimapCanvas.width, mh = minimapCanvas.height;
+                minimapCtx.fillStyle = '#050b14'; minimapCtx.fillRect(0, 0, mw, mh);
+                const scaleX = mw / WORLD_WIDTH, scaleY = mh / WORLD_HEIGHT;
+                for (const island of worldObjects.islands) {
+                    minimapCtx.fillStyle = '#274e32';
+                    minimapCtx.fillRect(island.x * scaleX - 3, island.y * scaleY - 3, 6, 6);
+                }
+                for (const enemy of enemies) {
+                    if (enemy.isAlive) { minimapCtx.fillStyle = '#ef4444'; minimapCtx.fillRect(enemy.x * scaleX - 2, enemy.y * scaleY - 2, 4, 4); }
+                }
+                if (boss && boss.isAlive) { minimapCtx.fillStyle = '#dc2626'; minimapCtx.fillRect(boss.x * scaleX - 4, boss.y * scaleY - 4, 8, 8); }
+                minimapCtx.fillStyle = '#fbbf24'; minimapCtx.fillRect(player.x * scaleX - 2, player.y * scaleY - 2, 4, 4);
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function() {
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
